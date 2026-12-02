@@ -1,7 +1,8 @@
 # HANDOFF
 > Where we left off: current state and carry-over only. Rewritten at every wrap-up.
-## Current state (2026-11-24, session 65)
-- Docs-only repo tidy-up for home issue 17 (this PR): purpose paragraph and `CLAUDE.md` under 40 lines, workflow moved to `docs/workflow.md`, two dead research notes and closed `CHANGE-LOG.md` rows removed, `docs/environment.md` trimmed.
+## Current state (2026-12-02, session 66)
+- Epic workflow added (#251, docs-only, merged): `.claude/skills/epic-add/SKILL.md`, an Epics section and `epic` label line in `docs/workflow.md`, and Flow step 3 now allows an epic's plain progress list (still no test checklists). `epic` label created on GitHub.
+- Audit: no open epics. Open issues are #245 (button cleanup, needs-triage, unscoped) and #151 (parked). Closed parents #110, #112, #114, #139 stay unlabelled by Ant's call; the `epic` label applies from here on.
 - Last `03-SPEC.md` section active: none. `main` stays at 0.0.76; no app code touched. Production holds real user data.
 ## Carry-over
 - #112 guard shipped (0.0.76). Parent #112 closed; #151 (learned walking order) open and parked, needs its own grill.
@@ -14,10 +15,11 @@
 - Known: after a reload, Back goes to Home.
 - Test data on the shared Supabase project, anonymous and inert: lists "ZZ test 102" (59344e62-4855-4942-acda-d3d45f8fe244) and "ZZ test 111" (5a348252-1488-4cf2-9d02-a904ba20546a). Clean up by id only, never a blanket wipe.
 - Ant mentioned an unlogged lag issue; he will log it himself.
+- #245 button cleanup needs its own grill before any planning.
 ## Next
 1. Ant's iPhone tag check in Shopping Mode.
 2. `migration_106` drop, only on Ant's separate go.
-- Not ready without a grill: #151.
+- Not ready without a grill: #151, #245.
 ## Where things live
 - Vocabulary: `CONTEXT-MAP.md`, `docs/context/`. Decisions: `docs/adr/`.
 - `docs/conventions.md`, `docs/lessons.md`, `docs/environment.md`, `docs/workflow.md`.
