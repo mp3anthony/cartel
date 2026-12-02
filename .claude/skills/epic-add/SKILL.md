@@ -38,4 +38,6 @@ When a sub-issue lands (live on `main`, or merged onto the draft branch):
 
 - Nested epics are fine: any parent issue with sub-issues carries the `epic` label.
 - A progress list is a plain list of issues and their state. It is not a test checklist for Ant, which `docs/workflow.md` (Flow step 3) still forbids.
-- The `needs-manual-test` label is used while a draft-PR epic is in flight (see Labels in `docs/workflow.md`).
+- The `needs-manual-test` label stays disabled by default; it may be used while a long-running draft-PR epic is in flight (see Labels in `docs/workflow.md`).
+- Slices merged onto the draft branch do not bump the version; the epic's PR takes the one patch bump.
+- The scope check (Flow step 2 in `docs/workflow.md`) still applies before filing an epic.
