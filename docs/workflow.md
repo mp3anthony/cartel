@@ -17,7 +17,7 @@ The orchestrator is a pure decision-making partner. **Ant is not a software deve
 3. **Problem agreement:** the orchestrator interrogates the problem with Ant, agrees the outcome, and files the GitHub issue with a plain-language section: what the issue is for and what is being done. No test checklists for Ant on issues or PRs (an epic's plain progress list is allowed, see `epic-add`). Before filing, the orchestrator has an Investigator check `CONTEXT-MAP.md`, `docs/context/` and prior issues for earlier related work; if it was looked at before or relates to an older issue, the report is added to that issue as a comment, or the issue is reopened, instead of becoming a duplicate. This is the approval gate before any planning.
 4. **Autonomous execution:** once the plan is approved, Investigator, Planner, Code Writer, Docs, without interrupting Ant, except on an escalation trigger.
 5. **PR and merge:** code goes on a branch and PR; after the independent review the orchestrator merges a clean PR itself or asks Ant first, per Review and merge approval below.
-6. **Wrap-up:** when asked, summarize progress into a clean commit, update the PR description, and rewrite `HANDOFF.md` (including exactly which ticket/section of `03-SPEC.md` was last active). `HANDOFF.md` holds where-we-left-off only; git history holds prior versions. Durable facts go to their home in the pointers in `CLAUDE.md`, never into `HANDOFF.md`.
+6. **Wrap-up:** when asked, summarize progress into a clean commit, update the PR description, and rewrite `HANDOFF.md` (including exactly which ticket/section of `03-SPEC.md` was last active). `HANDOFF.md` holds where-we-left-off only; git history holds prior versions. Durable facts go to their home in the pointers in `CLAUDE.md`, never into `HANDOFF.md`. Also at wrap-up (since 2026-12-03): (a) for every issue closed, unblock any issue whose last open blocker it was (check "Blocked by #N" lines and GitHub's native blocked-by links); (b) check every issue the session touched still matches reality; (c) always check whether `CONTEXT-MAP.md` needs an update, and update it or say it was checked; (d) if a word in a request or issue is ambiguous, stop and align it with Ant (grilling and domain-modeling, or at least ask) before planning on it, then record it in `docs/context/`.
 
 ## Scope-check triage
 
@@ -53,6 +53,19 @@ Aim for roughly 150k-180k context tokens per session/ticket. Not a mechanical cu
 ## Branching
 
 Never commit directly to `main`; work only on milestone branches. The orchestrator merges clean code PRs and docs-only PRs; anything else merges on Ant's go (see Review and merge approval).
+
+## Parallel sessions
+
+Since 2026-12-03. Ant may run several sessions at once. Sessions that share one checkout share one working tree, so they overwrite and commit each other's files; these rules keep that safe.
+
+- Every session that writes code or files gets its own git worktree on its own branch. Start it with the worktree option; never two writing sessions in the same folder.
+- One branch, one worktree. Git will not check out the same branch in two worktrees. Two sessions on the same epic either run one writer at a time, or the second works on a short sub-branch cut from the epic branch and merges back into the epic branch (never straight into `main`).
+- Read-only, grill and planning sessions (a `/grill-with-docs` session, an issue write-up) may share a checkout, but must not touch a file another live session is editing and commit nothing without the orchestrator. When in doubt, give them a worktree too.
+- `HANDOFF.md` has one writer: only the session working the epic rewrites it at wrap-up (any existing `docs/handoff-*` PR rule still applies). Other sessions put their where-we-left-off in their issue or PR comment.
+- Shared files (`CONTEXT-MAP.md`, `docs/context/`, lessons, environment docs) can be edited from any session; keep edits small and merge `main` or the epic branch before wrap-up.
+- Check before starting: `git worktree list` and the open PRs show what is in flight. A session that finds uncommitted changes it did not make stops and tells Ant; it never reverts or commits them.
+- Ports and caches: run e2e servers on a free port, never leave a server running, and remove a worktree you created once its branch is merged.
+- Existing rules stand: the orchestrator owns all Git and GitHub work, never commits to `main`, and merges only as the Review and merge approval section says.
 
 ## Labels
 
