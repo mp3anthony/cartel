@@ -76,11 +76,17 @@ export function ListsScreen({
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: showAddCircle
-        ? () => <AddCircle accessibilityLabel="New list" onPress={beginComposing} />
+        ? () => (
+            // The circle's 36pt sits in a 44pt hit box (4pt each side), so a 20pt end margin
+            // puts its edge on the screen's 24pt side margin (space.lg) instead of the bezel.
+            <View style={{ marginRight: tokens.space.lg - 4 }}>
+              <AddCircle accessibilityLabel="New list" label="New" onPress={beginComposing} />
+            </View>
+          )
         : () => null,
     });
     // beginComposing only calls state setters, so it is safe to leave out.
-  }, [navigation, showAddCircle]);
+  }, [navigation, showAddCircle, tokens]);
 
   function cancelComposing() {
     setError(null);
@@ -227,11 +233,9 @@ export function ListsScreen({
           heading="No lists yet."
           body={
             household
-              ? 'Make one for yourself, or one the whole household can see.'
-              : 'Make one for yourself. You can share it with a household later.'
+              ? 'Make one for yourself, or one the whole household can see. Tap New at the top right.'
+              : 'Make one for yourself. You can share it with a household later. Tap New at the top right.'
           }
-          actionLabel="New list"
-          onAction={beginComposing}
         />
       ) : null}
     </Screen>

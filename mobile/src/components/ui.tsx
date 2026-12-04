@@ -567,6 +567,8 @@ export function HeaderCircleButton({
   accessibilityLabel,
   onPress,
   disabled = false,
+  busy = false,
+  label,
   keepFocus = false,
 }: {
   /** Draws the glyph; receives the colour for the current press state. */
@@ -574,6 +576,10 @@ export function HeaderCircleButton({
   accessibilityLabel: string;
   onPress: () => void;
   disabled?: boolean;
+  /** Exposed to assistive tech as `busy`; the caller still passes `disabled` to block taps. */
+  busy?: boolean;
+  /** Thin inline text beside the circle. Part of the same button and the same hit area. */
+  label?: string;
   /** Web only: stop the tap shifting focus off a neighbouring field; see `PrimaryButton`. */
   keepFocus?: boolean;
 }) {
@@ -585,28 +591,31 @@ export function HeaderCircleButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, busy }}
       disabled={disabled}
       onPress={onPress}
       {...(keepFocus && Platform.OS === 'web'
         ? { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() }
         : null)}
       style={({ pressed }) => [
-        styles.touchTarget,
+        label ? styles.touchTargetLabelled : styles.touchTarget,
         pressScale(pressed, reduceMotion),
         disabled && styles.buttonInactive,
       ]}
     >
       {({ pressed }) => (
-        <View
-          style={[
-            styles.headerCircle,
-            pressed && styles.accentFilledSurface,
-            pressFill(pressed, reduceMotion),
-          ]}
-        >
-          {icon(pressed ? tokens.color.accentContrast : tokens.color.textPrimary)}
-        </View>
+        <>
+          {label ? <Text style={styles.headerCircleLabel}>{label}</Text> : null}
+          <View
+            style={[
+              styles.headerCircle,
+              pressed && styles.accentFilledSurface,
+              pressFill(pressed, reduceMotion),
+            ]}
+          >
+            {icon(pressed ? tokens.color.accentContrast : tokens.color.textPrimary)}
+          </View>
+        </>
       )}
     </Pressable>
   );
@@ -623,12 +632,15 @@ export function AddCircle({
   onPress,
   busy = false,
   disabled = false,
+  label,
   keepFocus = false,
 }: {
   accessibilityLabel: string;
   onPress: () => void;
   busy?: boolean;
   disabled?: boolean;
+  /** Thin inline text beside the circle (the Lists header "New"). */
+  label?: string;
   /** See `PrimaryButton`: for a button beside a keep-typing composer field. */
   keepFocus?: boolean;
 }) {
@@ -640,6 +652,8 @@ export function AddCircle({
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       disabled={busy || disabled}
+      busy={busy}
+      label={label}
       keepFocus={keepFocus}
     />
   );
@@ -1694,6 +1708,20 @@ function createStyles(tokens: Tokens) {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: tokens.radius.pill,
+    },
+    touchTargetLabelled: {
+      minHeight: tokens.minTouchTarget,
+      minWidth: tokens.minTouchTarget,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: tokens.space.sm,
+      borderRadius: tokens.radius.pill,
+    },
+    headerCircleLabel: {
+      color: tokens.color.textSecondary,
+      fontSize: 14,
+      fontWeight: '300',
     },
     touchTargetPressed: {
       backgroundColor: tokens.color.surfaceSunken,
