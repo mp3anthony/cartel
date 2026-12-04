@@ -59,7 +59,7 @@ The same ringed circle with an X (label "Close"), for dialogs that need a close 
 _Avoid_: Dismiss button
 
 **Add circle**:
-_Decided in #245, not yet built._ A shared circle-plus component in the same family as the Back and Close circles. Used for add-item beside the add field and for "New list" at the top right of the Lists screen, in line with the logo. Rule: a circle-plus only when it adds one more of something to a list already in view. Where an action needs a word to be understood it stays a labelled pill: Home's "New list" and "Nearby stores", Create / Join household, Invite someone, History's "Reuse list".
+_Decided in #245, built in slice 1._ A shared circle-plus component in the same family as the Back and Close circles. Used for add-item beside the add field and for "New list" at the top right of the Lists screen, in line with the logo. Rule: a circle-plus only when it adds one more of something to a list already in view. Where an action needs a word to be understood it stays a labelled pill: Home's "New list" and "Nearby stores", Create / Join household, Invite someone, History's "Reuse list".
 _Avoid_: Plus button, FAB
 
 **Version footer**:

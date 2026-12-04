@@ -203,7 +203,8 @@ function Bootstrapped({ env }: { env: Env }) {
 
   // A function, not a plain object: #157's back circle needs each screen's own `navigation`
   // to pop with, and the `route` to tell a drill-down screen from a top-level one. The
-  // header has no right control (#158: Settings is the gear in the bottom pill).
+  // header has no right control (#158: Settings is the gear in the bottom pill), except the
+  // Lists screen's "New list" add circle (#245), which that screen sets itself.
   const screenOptions = useCallback(
     ({
       navigation,
@@ -419,7 +420,7 @@ function Bootstrapped({ env }: { env: Env }) {
  * `headerLeft` (a circle or `() => null`) is what that web fallback actually checks.
  *
  * The wordmark is left-aligned (Ant, 2026-10-07), beside the back circle on drill-down
- * screens; the header has no right control.
+ * screens; the header has no right control (bar the Lists screen's add circle, #245).
  */
 function headerOptions(tokens: Tokens) {
   return {

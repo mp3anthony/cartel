@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
+  AddCircle,
   CheckTarget,
   EmptyState,
   ErrorNote,
@@ -68,6 +69,18 @@ export function ListsScreen({
     setShared(false);
     setComposing(true);
   }
+
+  // "New list" is the add circle at the header's top right (#245), in line with the logo.
+  // Hidden while the composer is open and until the index has loaded.
+  const showAddCircle = view.status === 'loaded' && !composing;
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: showAddCircle
+        ? () => <AddCircle accessibilityLabel="New list" onPress={beginComposing} />
+        : () => null,
+    });
+    // beginComposing only calls state setters, so it is safe to leave out.
+  }, [navigation, showAddCircle]);
 
   function cancelComposing() {
     setError(null);
@@ -220,8 +233,6 @@ export function ListsScreen({
           actionLabel="New list"
           onAction={beginComposing}
         />
-      ) : view.status === 'loaded' ? (
-        <PrimaryButton label="New list" onPress={beginComposing} />
       ) : null}
     </Screen>
   );

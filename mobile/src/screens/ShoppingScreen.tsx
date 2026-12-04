@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { ItemLocationPicker } from '../components/ItemLocationPicker';
 import {
+  AddCircle,
   Banner,
   Body,
   ButtonRow,
@@ -248,7 +249,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Shopping'> & {
  *
  * Issue #79 (one-line add-item composer, parent #76): the #63 composer is now a single
  * row — a label-less `Field` (placeholder "Add an item", in a `flex: 1` wrapper because
- * `Field`'s `style` only reaches the TextInput) plus a compact "+" `PrimaryButton`.
+ * `Field`'s `style` only reaches the TextInput) plus the shared `AddCircle` (#245; a compact "+" `PrimaryButton` until then).
  * `addNewItem`, `addBusyRef`/`addBusy`, `keepFocus` and `blurOnSubmit={false}` are
  * unchanged, so #63's behaviour is too. "N of M checked" is now a small muted caption
  * above it rather than a body-size header line.
@@ -981,10 +982,8 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
             blurOnSubmit={false}
           />
         </View>
-        <PrimaryButton
-          label="+"
+        <AddCircle
           accessibilityLabel="Add item"
-          compact
           onPress={() => void addNewItem()}
           busy={addBusy}
           disabled={addDraft.trim().length === 0}

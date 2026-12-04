@@ -17,6 +17,7 @@ import {
 import { pressFill, pressScale, useReduceMotion } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
+import { CloseIcon } from './HeaderIcons';
 import { CheckIcon } from './RowIcons';
 import { IconButton, PrimaryButton } from './ui';
 
@@ -97,7 +98,12 @@ export function ItemLocationPicker({
         <Text numberOfLines={2} style={styles.caption}>
           {caption}
         </Text>
-        <IconButton glyph="✕" accessibilityLabel="Cancel" onPress={onCancel} disabled={busy} />
+        <IconButton
+          icon={(color) => <CloseIcon color={color} />}
+          accessibilityLabel="Cancel"
+          onPress={onCancel}
+          disabled={busy}
+        />
       </View>
 
       <View style={styles.chips}>

@@ -16,6 +16,7 @@ import {
   Screen,
   SecondaryButton,
 } from '../components/ui';
+import { CloseIcon } from '../components/HeaderIcons';
 import { submitFeedback } from '../lib/feedback';
 import { reportTitle, withStoreLine } from '../lib/itemLocationPicker';
 import { loadLocations } from '../lib/locations';
@@ -246,7 +247,7 @@ export function FeedbackScreen({ navigation, route, client }: Props) {
         <View style={styles.screenshotPreviewRow}>
           <Image source={{ uri: screenshot.uri }} style={styles.screenshotThumbnail} />
           <IconButton
-            glyph="×"
+            icon={(color) => <CloseIcon color={color} />}
             accessibilityLabel="Remove attached screenshot"
             onPress={removeScreenshot}
             disabled={busy}

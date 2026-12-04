@@ -18,7 +18,8 @@ import { useBottomNavReserved } from '../navigation/bottomNavReserve';
 import { useTheme } from '../theme/ThemeProvider';
 import { pressFill, pressScale, pressScaleFill, useReduceMotion } from '../theme/motion';
 import { scrimColor, type Tokens } from '../theme/tokens';
-import { EditIcon, PinIcon } from './RowIcons';
+import { CloseIcon, PlusIcon } from './HeaderIcons';
+import { CheckIcon, EditIcon, PinIcon } from './RowIcons';
 
 /**
  * The shared surface every screen sits on. Centralising it is what keeps the ground
@@ -135,17 +136,11 @@ export function Card({ children }: { children: ReactNode }) {
  * There is one accent in this app, so there is one primary button. A screen with two
  * of them has no primary action, which is a design problem rather than a styling one.
  *
- * `compact` is the composer-plus shape: a fixed 44x44 square carrying a single glyph
- * (e.g. "+") that sits beside a one-line field. The width is fixed so swapping the
- * glyph for the busy spinner never shifts the row's layout. Pair it with
- * `accessibilityLabel`, since a bare glyph has no useful spoken name. Reusable by
- * any screen that wants the same one-line add composer.
- *
  * Buttons are content-sized by default (left-aligned, like text). `fullWidth` is only
  * for the single main action of a form or an irreversible commit step
  * (`02-DESIGN-REFERENCE.html`, "Decided in #110"), plus the equal-width pair on Home's
  * Start a shop card (#213), where the row parent sizes each slot. It is meaningless inside
- * a wrapping `ButtonRow`, and `compact` ignores it.
+ * a wrapping `ButtonRow`.
  */
 export function PrimaryButton({
   label,
@@ -154,7 +149,6 @@ export function PrimaryButton({
   disabled = false,
   keepFocus = false,
   accessibilityLabel,
-  compact = false,
   fullWidth = false,
 }: {
   label: string;
@@ -162,7 +156,6 @@ export function PrimaryButton({
   busy?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
-  compact?: boolean;
   /** Stretch to the parent's width instead of hugging the label. See the component comment. */
   fullWidth?: boolean;
   /**
@@ -201,8 +194,7 @@ export function PrimaryButton({
         : null)}
       style={({ pressed }) => [
         styles.primaryButton,
-        // Compact gets no alignSelf at all so a composer row keeps centring it vertically.
-        compact ? styles.primaryButtonCompact : fullWidth ? styles.buttonFullWidth : styles.buttonContent,
+        fullWidth ? styles.buttonFullWidth : styles.buttonContent,
         pressed && styles.primaryButtonPressed,
         pressScaleFill(pressed, reduceMotion),
         inactive && styles.buttonInactive,
@@ -211,9 +203,7 @@ export function PrimaryButton({
       {busy ? (
         <ActivityIndicator color={tokens.color.accentContrast} />
       ) : (
-        <Text style={[styles.primaryButtonLabel, compact && styles.primaryButtonLabelCompact]}>
-          {label}
-        </Text>
+        <Text style={styles.primaryButtonLabel}>{label}</Text>
       )}
     </Pressable>
   );
@@ -576,11 +566,16 @@ export function HeaderCircleButton({
   icon,
   accessibilityLabel,
   onPress,
+  disabled = false,
+  keepFocus = false,
 }: {
   /** Draws the glyph; receives the colour for the current press state. */
   icon: (color: string) => ReactNode;
   accessibilityLabel: string;
   onPress: () => void;
+  disabled?: boolean;
+  /** Web only: stop the tap shifting focus off a neighbouring field; see `PrimaryButton`. */
+  keepFocus?: boolean;
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
@@ -590,8 +585,17 @@ export function HeaderCircleButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.touchTarget, pressScale(pressed, reduceMotion)]}
+      {...(keepFocus && Platform.OS === 'web'
+        ? { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() }
+        : null)}
+      style={({ pressed }) => [
+        styles.touchTarget,
+        pressScale(pressed, reduceMotion),
+        disabled && styles.buttonInactive,
+      ]}
     >
       {({ pressed }) => (
         <View
@@ -605,6 +609,39 @@ export function HeaderCircleButton({
         </View>
       )}
     </Pressable>
+  );
+}
+
+/**
+ * The add circle (#245): the ringed circle-plus, same family as the back and close circles.
+ * Used only where it adds one more of something to a list already in view (add an item
+ * beside the add field, "New list" in the Lists header). `busy` swaps the plus for a spinner
+ * in the same 36pt circle so the layout never shifts. Pair with an `accessibilityLabel`.
+ */
+export function AddCircle({
+  accessibilityLabel,
+  onPress,
+  busy = false,
+  disabled = false,
+  keepFocus = false,
+}: {
+  accessibilityLabel: string;
+  onPress: () => void;
+  busy?: boolean;
+  disabled?: boolean;
+  /** See `PrimaryButton`: for a button beside a keep-typing composer field. */
+  keepFocus?: boolean;
+}) {
+  return (
+    <HeaderCircleButton
+      icon={(color) =>
+        busy ? <ActivityIndicator color={color} size="small" /> : <PlusIcon color={color} />
+      }
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      disabled={busy || disabled}
+      keepFocus={keepFocus}
+    />
   );
 }
 
@@ -803,7 +840,7 @@ export function CompactItemRow({
 
           {onRemove && removeLabel ? (
             <IconButton
-              glyph="×"
+              icon={(color) => <CloseIcon color={color} />}
               accessibilityLabel={removeLabel}
               onPress={onRemove}
               disabled={removeDisabled}
@@ -1106,12 +1143,17 @@ export function InlineRowEditor({
           style={styles.inlineInput}
         />
         <IconButton
-          glyph="✓"
+          icon={(color) => <CheckIcon color={color} />}
           accessibilityLabel="Save"
           onPress={onSubmit}
           disabled={busy || submitDisabled}
         />
-        <IconButton glyph="✕" accessibilityLabel="Cancel" onPress={onCancel} disabled={busy} />
+        <IconButton
+          icon={(color) => <CloseIcon color={color} />}
+          accessibilityLabel="Cancel"
+          onPress={onCancel}
+          disabled={busy}
+        />
       </View>
     </View>
   );
@@ -1281,7 +1323,7 @@ export function Banner({ message }: { message: string }) {
       <Text style={styles.bannerGlyph}>✓</Text>
       <Text style={styles.bannerText}>{message}</Text>
       <IconButton
-        glyph="×"
+        icon={(color) => <CloseIcon color={color} />}
         accessibilityLabel="Dismiss confirmation"
         onPress={() => setDismissed(true)}
       />
@@ -1530,10 +1572,6 @@ function createStyles(tokens: Tokens) {
       alignItems: 'flex-start',
       gap: tokens.space.sm,
     },
-    primaryButtonCompact: {
-      width: tokens.minTouchTarget,
-      paddingHorizontal: 0,
-    },
     primaryButtonPressed: {
       backgroundColor: tokens.color.accentPressed,
     },
@@ -1541,10 +1579,6 @@ function createStyles(tokens: Tokens) {
       color: tokens.color.accentContrast,
       fontSize: tokens.fontSize.body,
       fontWeight: '600',
-    },
-    primaryButtonLabelCompact: {
-      fontSize: tokens.fontSize.title,
-      lineHeight: tokens.fontSize.title,
     },
     secondaryButton: {
       borderRadius: tokens.radius.pill,
