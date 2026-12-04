@@ -59,8 +59,12 @@ The same ringed circle with an X (label "Close"), for dialogs that need a close 
 _Avoid_: Dismiss button
 
 **Add circle**:
-_Decided in #245, not yet built._ A shared circle-plus component in the same family as the Back and Close circles. Used for add-item beside the add field and for "New list" at the top right of the Lists screen, in line with the logo. Rule: a circle-plus only when it adds one more of something to a list already in view. Where an action needs a word to be understood it stays a labelled pill: Home's "New list" and "Nearby stores", Create / Join household, Invite someone, History's "Reuse list".
+_Decided in #245, not yet built._ A shared circle-plus component in the same family as the Back and Close circles. Used for add-item beside the add field and for "New list": a row of circle on the left and the label "New list" after it, in the old pill's place at the bottom of the Lists screen (Ant's iPhone check; never in the header, which keeps no right control). Both built in draft PR #258, not on `main`. Rule: a circle-plus only when it adds one more of something to a list already in view. Where an action needs a word to be understood it stays a labelled pill: Home's "New list" and "Nearby stores", Create / Join household, Invite someone, History's "Reuse list".
 _Avoid_: Plus button, FAB
+
+**Confirm actions**:
+_Decided in #245 (session 68), not yet built._ The pair that closes every confirm panel: an X circle (cancel, left) and a tick circle (confirm, right), right-aligned under the sentence, each with an accessibility label naming the action. One shared component, so Save, Create and every confirm look alike. A labelled neutral pill is used only where a third choice cannot be an icon (Finish shopping: Continue at another store). Destructive tint on the tick is open for Ant (see `docs/conventions.md`).
+_Avoid_: full-width verb button on a confirm panel, text Cancel pill
 
 **Version footer**:
 The Settings footer: two lines, `Cartel. v<version> · Live | Preview | Dev` then the copyright. See `docs/environment.md` and Settings footer in `household.md`.
