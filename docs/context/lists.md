@@ -30,11 +30,11 @@ Copies a finished shop or a current list into a new, unchecked list, with a pref
 _Avoid_: clone, template, re-shop (the label is "Duplicate list", decided in #245; never a bare "Duplicate")
 
 **Remove list**:
-Removes a list from view. The row is hidden, not destroyed. _Decided in #245, not yet built:_ on list detail it is a bin circle that keeps the existing card confirm.
+Removes a list from view. The row is hidden, not destroyed. _Decided in #245, not yet built:_ on list detail it is a bin circle that opens the Confirm panel (tick and X circles, see `brand.md`).
 _Avoid_: Delete list (the list is not erased)
 
 **List screen actions** (decided in #245, not yet built):
-"Start shopping" is the single prominent button. A "Store options" button holds Change store and Remove store; it reads "Attach a store" when the list has no store. Beside the list name sit circles: Duplicate list (two overlapping squares), Share with household (personal lists only; one-way per ADR 0006, so it keeps its confirm) and Remove list (bin). The separate "Rename list" button goes away: the name is renamed by tap (see **Rename**). Nothing is stacked under the list.
+"Start shopping" is the single prominent button. A "Store options" button holds Change store and Remove store; it reads "Attach a store" when the list has no store. Beside the list name sit circles: Duplicate list (two overlapping squares), Share with household (personal lists only; one-way per ADR 0006, so it keeps its confirm panel) and Remove list (bin). The separate "Rename list" button goes away: the name is renamed by tap (see **Rename**). Nothing is stacked under the list.
 _Avoid_: Action stack, list menu
 
 ### Items
