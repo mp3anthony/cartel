@@ -569,6 +569,7 @@ export function HeaderCircleButton({
   disabled = false,
   busy = false,
   label,
+  labelPosition = 'left',
   keepFocus = false,
 }: {
   /** Draws the glyph; receives the colour for the current press state. */
@@ -580,6 +581,8 @@ export function HeaderCircleButton({
   busy?: boolean;
   /** Thin inline text beside the circle. Part of the same button and the same hit area. */
   label?: string;
+  /** Which side of the circle the label sits on. Default left. */
+  labelPosition?: 'left' | 'right';
   /** Web only: stop the tap shifting focus off a neighbouring field; see `PrimaryButton`. */
   keepFocus?: boolean;
 }) {
@@ -605,7 +608,9 @@ export function HeaderCircleButton({
     >
       {({ pressed }) => (
         <>
-          {label ? <Text style={styles.headerCircleLabel}>{label}</Text> : null}
+          {label && labelPosition === 'left' ? (
+            <Text style={styles.headerCircleLabel}>{label}</Text>
+          ) : null}
           <View
             style={[
               styles.headerCircle,
@@ -615,6 +620,9 @@ export function HeaderCircleButton({
           >
             {icon(pressed ? tokens.color.accentContrast : tokens.color.textPrimary)}
           </View>
+          {label && labelPosition === 'right' ? (
+            <Text style={styles.headerCircleLabel}>{label}</Text>
+          ) : null}
         </>
       )}
     </Pressable>
@@ -624,7 +632,7 @@ export function HeaderCircleButton({
 /**
  * The add circle (#245): the ringed circle-plus, same family as the back and close circles.
  * Used only where it adds one more of something to a list already in view (add an item
- * beside the add field, "New list" in the Lists header). `busy` swaps the plus for a spinner
+ * beside the add field, "New list" on the Lists screen, circle then label). `busy` swaps the plus for a spinner
  * in the same 36pt circle so the layout never shifts. Pair with an `accessibilityLabel`.
  */
 export function AddCircle({
@@ -633,14 +641,16 @@ export function AddCircle({
   busy = false,
   disabled = false,
   label,
+  labelPosition,
   keepFocus = false,
 }: {
   accessibilityLabel: string;
   onPress: () => void;
   busy?: boolean;
   disabled?: boolean;
-  /** Thin inline text beside the circle (the Lists header "New"). */
+  /** Thin inline text beside the circle (the Lists screen "New list"). */
   label?: string;
+  labelPosition?: 'left' | 'right';
   /** See `PrimaryButton`: for a button beside a keep-typing composer field. */
   keepFocus?: boolean;
 }) {
@@ -654,6 +664,7 @@ export function AddCircle({
       disabled={busy || disabled}
       busy={busy}
       label={label}
+      labelPosition={labelPosition}
       keepFocus={keepFocus}
     />
   );
@@ -1720,7 +1731,7 @@ function createStyles(tokens: Tokens) {
     },
     headerCircleLabel: {
       color: tokens.color.textSecondary,
-      fontSize: 14,
+      fontSize: tokens.fontSize.body,
       fontWeight: '300',
     },
     touchTargetPressed: {

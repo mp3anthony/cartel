@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -69,24 +69,6 @@ export function ListsScreen({
     setShared(false);
     setComposing(true);
   }
-
-  // "New list" is the add circle at the header's top right (#245), in line with the logo.
-  // Hidden while the composer is open and until the index has loaded.
-  const showAddCircle = view.status === 'loaded' && !composing;
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: showAddCircle
-        ? () => (
-            // The circle's 36pt sits in a 44pt hit box (4pt each side), so a 20pt end margin
-            // puts its edge on the screen's 24pt side margin (space.lg) instead of the bezel.
-            <View style={{ marginRight: tokens.space.lg - 4 }}>
-              <AddCircle accessibilityLabel="New list" label="New" onPress={beginComposing} />
-            </View>
-          )
-        : () => null,
-    });
-    // beginComposing only calls state setters, so it is safe to leave out.
-  }, [navigation, showAddCircle, tokens]);
 
   function cancelComposing() {
     setError(null);
@@ -233,10 +215,24 @@ export function ListsScreen({
           heading="No lists yet."
           body={
             household
-              ? 'Make one for yourself, or one the whole household can see. Tap New at the top right.'
-              : 'Make one for yourself. You can share it with a household later. Tap New at the top right.'
+              ? 'Make one for yourself, or one the whole household can see.'
+              : 'Make one for yourself. You can share it with a household later.'
           }
         />
+      ) : null}
+
+      {view.status === 'loaded' && !composing ? (
+        // One pressable: the add circle then the "New list" label, where the pill used to sit
+        // (after the lists, or under the empty-state text). `alignSelf` stops the row
+        // stretching to the full screen width.
+        <View style={styles.newList}>
+          <AddCircle
+            accessibilityLabel="New list"
+            label="New list"
+            labelPosition="right"
+            onPress={beginComposing}
+          />
+        </View>
       ) : null}
     </Screen>
   );
@@ -246,6 +242,9 @@ function createStyles(tokens: Tokens) {
   return StyleSheet.create({
     composer: {
       gap: tokens.space.sm,
+    },
+    newList: {
+      alignSelf: 'flex-start',
     },
   });
 }

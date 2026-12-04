@@ -7,7 +7,7 @@ The shopping lists and what you do on them: who can see a list, how items are ad
 ### Lists
 
 **List**:
-A named, ordered set of items. Created on the Lists screen; opened to a detail screen. Every list lasts until it is removed and can be shopped from again and again: Finish shopping resets its checks rather than ending it. There is no separate kind of "reusable" list and no finished or archived state.
+A named, ordered set of items. Created on the Lists screen (the "New list" control there is the add circle with a thin "New list" label after it, after the lists or under the empty-state text); opened to a detail screen. Every list lasts until it is removed and can be shopped from again and again: Finish shopping resets its checks rather than ending it. There is no separate kind of "reusable" list and no finished or archived state.
 _Avoid_: Basket, cart, reusable list, archived list, completed list
 
 **Personal list**:
