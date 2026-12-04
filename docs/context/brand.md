@@ -58,6 +58,10 @@ _Avoid_: Back arrow, back chevron
 The same ringed circle with an X (label "Close"), for dialogs that need a close control. Built in #157 as a shared component; first caller is the Home graph pop-ups (#215).
 _Avoid_: Dismiss button
 
+**Add circle**:
+_Decided in #245, not yet built._ A shared circle-plus component in the same family as the Back and Close circles. Used for add-item beside the add field and for "New list" at the top right of the Lists screen, in line with the logo. Rule: a circle-plus only when it adds one more of something to a list already in view. Where an action needs a word to be understood it stays a labelled pill: Home's "New list" and "Nearby stores", Create / Join household, Invite someone, History's "Reuse list".
+_Avoid_: Plus button, FAB
+
 **Version footer**:
 The Settings footer: two lines, `Cartel. v<version> · Live | Preview | Dev` then the copyright. See `docs/environment.md` and Settings footer in `household.md`.
 _Avoid_: Build stamp, About page
