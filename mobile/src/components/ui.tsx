@@ -1246,10 +1246,13 @@ export function PendingCorrectionLine({
 export function EmptyState({
   heading,
   body,
+  flushBottom = false,
   ...action
 }: {
   heading: string;
   body: string;
+  /** Drops the bottom padding, for a caller that puts its own row right under the text. */
+  flushBottom?: boolean;
 } & (
   | { actionLabel: string; onAction: () => void }
   | { actionLabel?: undefined; onAction?: undefined }
@@ -1258,7 +1261,7 @@ export function EmptyState({
   const styles = useMemo(() => createStyles(tokens), [tokens]);
 
   return (
-    <View style={styles.emptyState}>
+    <View style={[styles.emptyState, flushBottom && styles.emptyStateFlushBottom]}>
       <Heading>{heading}</Heading>
       <Body>{body}</Body>
       {action.actionLabel ? (
@@ -1995,6 +1998,9 @@ function createStyles(tokens: Tokens) {
     emptyState: {
       paddingVertical: tokens.space.xl,
       gap: tokens.space.md,
+    },
+    emptyStateFlushBottom: {
+      paddingBottom: 0,
     },
     confirmActions: {
       gap: tokens.space.sm,

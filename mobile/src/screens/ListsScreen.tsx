@@ -212,6 +212,7 @@ export function ListsScreen({
         </View>
       ) : view.status === 'loaded' && lists.length === 0 ? (
         <EmptyState
+          flushBottom
           heading="No lists yet."
           body={
             household
