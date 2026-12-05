@@ -1,7 +1,7 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
 /**
- * Glyphs for the circular header controls (#157) and the bottom pill's Settings item: a back chevron and a close X, drawn at
+ * Glyphs for the circular header controls (#157) and the bottom pill's Settings item: a back chevron, a close X and a plus, drawn at
  * the weight of the HS site's header icons. `react-native-svg` paths like `RowIcons`, so
  * nothing loads and both themes work on first paint. `color` is required: the control
  * recolours the glyph on press, so there is no sensible default. The control that holds
@@ -64,4 +64,14 @@ export function SettingsIcon({ color }: { color: string }) {
 
 export function CloseIcon({ color }: { color: string }) {
   return <HeaderGlyph color={color} d="M7 7l10 10M17 7L7 17" />;
+}
+
+/** The tick for the save and confirm circles (#245). */
+export function TickIcon({ color }: { color: string }) {
+  return <HeaderGlyph color={color} d="M5 12.5l4.5 4.5L19 7.5" />;
+}
+
+/** The plus for the add circle (#245). */
+export function PlusIcon({ color }: { color: string }) {
+  return <HeaderGlyph color={color} d="M12 5.5v13M5.5 12h13" />;
 }

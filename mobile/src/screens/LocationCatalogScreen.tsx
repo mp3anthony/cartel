@@ -5,16 +5,15 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { ItemLocationPicker } from '../components/ItemLocationPicker';
-import { CheckIcon } from '../components/RowIcons';
 import { ChevronIcon } from '../components/ScopeIcon';
 import {
   CompactItemRow,
   EmptyState,
   ErrorNote,
   Field,
-  IconButton,
   NAVIGATOR_EDGES,
   Screen,
+  TickCircle,
 } from '../components/ui';
 import { useLocationItems } from '../hooks/useLocationItems';
 import { useLocationItemVotes } from '../hooks/useLocationItemVotes';
@@ -490,7 +489,7 @@ function CatalogGroupSection({
   );
 }
 
-/** "Proposed: X" with a check to confirm it; a real 44pt line, flush with the row's left edge. */
+/** "Proposed: X" with a tick circle to confirm it; a real 44pt line, flush with the row's left edge. */
 function ProposedLine({
   proposedSection,
   displayName,
@@ -510,11 +509,10 @@ function ProposedLine({
       <Text numberOfLines={2} style={styles.proposedLabel}>
         {`Proposed: ${proposedSection}`}
       </Text>
-      <IconButton
-        icon={(color) => <CheckIcon color={color} />}
+      <TickCircle
         accessibilityLabel={`Confirm ${proposedSection} as the item location for ${displayName}`}
         onPress={onConfirm}
-        disabled={busy}
+        busy={busy}
       />
     </View>
   );
@@ -558,6 +556,7 @@ function createStyles(tokens: Tokens) {
     proposedLine: {
       flexDirection: 'row',
       alignItems: 'center',
+      minHeight: tokens.minTouchTarget,
       gap: tokens.space.xs,
       paddingLeft: 0,
     },
