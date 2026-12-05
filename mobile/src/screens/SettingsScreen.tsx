@@ -15,6 +15,7 @@ import {
   ButtonRow,
   Card,
   CheckTarget,
+  ConfirmActions,
   ErrorNote,
   IconButton,
   NAVIGATOR_EDGES,
@@ -371,7 +372,7 @@ export function SettingsScreen({
 }
 
 /** The leave confirm card, composed here rather than widening `Confirm`: it needs a heading
- * and the optional tick. The tick's label is a plain wrapping Text, not a `Row`, whose
+ * and the optional copy tick, then the shared `ConfirmActions` pair. The tick's label is a plain wrapping Text, not a `Row`, whose
  * one-line label would clip at 375px. */
 function LeaveCard({
   text,
@@ -415,8 +416,13 @@ function LeaveCard({
           </View>
         ) : null}
         {error ? <ErrorNote message={error} /> : null}
-        <PrimaryButton label={text.confirmLabel} onPress={onConfirm} busy={leaving} fullWidth />
-        <SecondaryButton label="Cancel" onPress={onCancel} disabled={leaving} />
+        <ConfirmActions
+          confirmLabel={text.confirmLabel}
+          onConfirm={onConfirm}
+          onCancel={onCancel}
+          busy={leaving}
+          destructive
+        />
       </Card>
     </View>
   );

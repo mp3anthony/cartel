@@ -434,6 +434,7 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
           onConfirm={clearAllNow}
           onCancel={cancelClearAll}
           busy={busy}
+          destructive
         />
       ) : (
         <SecondaryButton
@@ -481,10 +482,11 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
               {confirmingDelete ? (
                 <Confirm
                   message="This permanently deletes this shop from your history. This can’t be undone."
-                  confirmLabel="Delete"
+                  confirmLabel="Delete this shop"
                   onConfirm={() => void deleteSessionNow(openSession)}
                   onCancel={cancelDeleteSession}
                   busy={busy}
+                  destructive
                 />
               ) : copying ? null : (
                 // Deliberate exception to content-sized buttons (#229): an equal-width pair

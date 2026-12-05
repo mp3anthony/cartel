@@ -8,15 +8,14 @@ import {
   AddCircle,
   Banner,
   Body,
-  ButtonRow,
   Card,
   CompactItemRow,
+  ConfirmActions,
   EmptyState,
   ErrorNote,
   Field,
   NAVIGATOR_EDGES,
   PendingCorrectionLine,
-  PrimaryButton,
   QuantityControl,
   QuantityEditor,
   RowConfirm,
@@ -1033,7 +1032,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
                 confirmingRemoveId === item.id ? (
                   <RowConfirm
                     message={`Remove ${item.name}?`}
-                    confirmLabel="Remove"
+                    confirmLabel={`Confirm remove ${item.name}`}
                     onConfirm={() => void removeThisItem(item)}
                     onCancel={cancelRemoving}
                     busy={pending.has(item.id)}
@@ -1072,6 +1071,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
                       <PendingCorrectionLine
                         key={correction.proposedSection}
                         proposedSection={correction.proposedSection}
+                        itemName={item.name}
                         onConfirm={() => void confirmCorrection(item, correction.proposedSection)}
                         busy={pending.has(item.id)}
                       />
@@ -1092,47 +1092,31 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
             Everything checked has already been recorded. Reset the list to untick it all for
             next time? No shop is recorded.
           </Body>
-          <View style={styles.confirmActions}>
-            <PrimaryButton
-              label="Reset list"
-              onPress={() => void resetThisList()}
-              busy={finishingShopping}
-              disabled={inFlightTotal > 0}
-              fullWidth
-            />
-            <SecondaryButton
-              label="Cancel"
-              onPress={() => setConfirmingFinish(false)}
-              disabled={finishingShopping}
-            />
-          </View>
+          <ConfirmActions
+            confirmLabel="Reset list"
+            onConfirm={() => void resetThisList()}
+            onCancel={() => setConfirmingFinish(false)}
+            busy={finishingShopping}
+            confirmDisabled={inFlightTotal > 0}
+          />
         </Card>
       ) : confirmingFinish && newCheckedCount > 0 ? (
         <Card>
           <Body>
             {`This records what you've checked since the last finish, in the order you checked it, as a shop at ${storeName ?? 'this store'}.`}
           </Body>
-          <View style={styles.confirmActions}>
-            <PrimaryButton
-              label="Done shopping"
-              onPress={() => void finishThisShop('done')}
-              busy={finishingShopping}
-              disabled={inFlightTotal > 0}
-              fullWidth
-            />
-            <ButtonRow>
-              <SecondaryButton
-                label="Continue at another store"
-                onPress={() => void finishThisShop('continue')}
-                disabled={finishingShopping || inFlightTotal > 0}
-              />
-              <SecondaryButton
-                label="Cancel"
-                onPress={() => setConfirmingFinish(false)}
-                disabled={finishingShopping}
-              />
-            </ButtonRow>
-          </View>
+          <ConfirmActions
+            confirmLabel="Done shopping"
+            onConfirm={() => void finishThisShop('done')}
+            onCancel={() => setConfirmingFinish(false)}
+            busy={finishingShopping}
+            confirmDisabled={inFlightTotal > 0}
+            extraAction={{
+              label: 'Continue at another store',
+              onPress: () => void finishThisShop('continue'),
+              disabled: inFlightTotal > 0,
+            }}
+          />
         </Card>
       ) : (
         <SecondaryButton
@@ -1158,9 +1142,6 @@ function createStyles(tokens: Tokens) {
     },
     addField: {
       flex: 1,
-    },
-    confirmActions: {
-      gap: tokens.space.sm,
     },
     caption: {
       fontSize: tokens.fontSize.caption,

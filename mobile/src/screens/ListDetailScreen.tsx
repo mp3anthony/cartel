@@ -844,7 +844,7 @@ export function ListDetailScreen({
               item.id === confirmingRemoveId ? (
                 <RowConfirm
                   message={`Remove ${item.name}?`}
-                  confirmLabel="Remove"
+                  confirmLabel={`Confirm remove ${item.name}`}
                   onConfirm={() =>
                     void mutate(
                       () => removeItem(client, item.id),
@@ -945,6 +945,7 @@ export function ListDetailScreen({
           onConfirm={removeListNow}
           onCancel={() => setConfirmingRemove(false)}
           busy={busy}
+          destructive
         />
       ) : (
         <SecondaryButton
