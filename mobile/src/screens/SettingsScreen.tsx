@@ -372,8 +372,8 @@ export function SettingsScreen({
 }
 
 /** The leave confirm card, composed here rather than widening `Confirm`: it needs a heading
- * and the optional copy tick, then the shared `ConfirmActions` pair. The tick's label is a plain wrapping Text, not a `Row`, whose
- * one-line label would clip at 375px. */
+ * and the optional copy tick, then the shared `ConfirmActions` pair. The tick's label is a
+ * plain wrapping Text, not a `Row`, whose one-line label would clip at 375px. */
 function LeaveCard({
   text,
   copyLists,
