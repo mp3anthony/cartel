@@ -19,7 +19,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
 import { CloseIcon } from './HeaderIcons';
 import { CheckIcon } from './RowIcons';
-import { IconButton, PrimaryButton } from './ui';
+import { IconButton, TickCircle } from './ui';
 
 const parse = (label: string | null) => parseLayoutLabel(label, foldItemName);
 
@@ -162,8 +162,8 @@ export function ItemLocationPicker({
               onPress={() => setDraft(String(nudgeAisle(aisle, 1, MAX_AISLE)))}
               disabled={busy || (aisle !== null && aisle >= MAX_AISLE)}
             />
-            <PrimaryButton
-              label={aisle === null ? 'Save' : `Save ${aisleLabel(aisle)}`}
+            <TickCircle
+              accessibilityLabel={aisle === null ? 'Save aisle' : `Save ${aisleLabel(aisle)}`}
               onPress={() => {
                 if (aisle !== null) choose(aisleLabel(aisle));
               }}
@@ -363,7 +363,7 @@ function createStyles(tokens: Tokens) {
       color: tokens.color.textSecondary,
     },
     // A real 44pt box (hitSlop does nothing on react-native-web) cancelled out with negative
-    // margins so the picker keeps its compact height; see `pendingConfirm` in ui.tsx.
+    // margins so the picker keeps its compact height.
     missingLink: {
       alignSelf: 'flex-start',
       minHeight: tokens.minTouchTarget,

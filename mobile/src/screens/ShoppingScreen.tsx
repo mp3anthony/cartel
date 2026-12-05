@@ -235,7 +235,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Shopping'> & {
  * proposal); neither write changed.
  *
  * Issue #78: each pending correction is one `PendingCorrectionLine` in the row's
- * `footer` slot (muted "Proposed: X" + a text-style Confirm), only on rows that have
+ * `footer` slot (muted "Proposed: X" + a tick circle), only on rows that have
  * a proposal. `confirmCorrection` and the quorum RPC behind it are unchanged, so a
  * same-proposer confirm still comes back `already_voted` through `ErrorNote`.
  *

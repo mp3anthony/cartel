@@ -6,12 +6,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   AddCircle,
   CheckTarget,
+  ConfirmActions,
   EmptyState,
   ErrorNote,
   Field,
   ListSummaryRow,
   NAVIGATOR_EDGES,
-  PrimaryButton,
   Row,
   Screen,
   SecondaryButton,
@@ -196,18 +196,13 @@ export function ListsScreen({
               }
             />
           ) : null}
-          <PrimaryButton
-            label="Create list"
-            onPress={submit}
+          <ConfirmActions
+            confirmLabel="Create list"
+            onConfirm={submit}
+            onCancel={cancelComposing}
             busy={busy}
-            disabled={name.trim().length === 0}
+            confirmDisabled={name.trim().length === 0}
             keepFocus
-            fullWidth
-          />
-          <SecondaryButton
-            label="Cancel"
-            onPress={cancelComposing}
-            disabled={busy}
           />
         </View>
       ) : view.status === 'loaded' && lists.length === 0 ? (

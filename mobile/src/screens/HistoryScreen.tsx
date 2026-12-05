@@ -8,14 +8,13 @@ import { ChevronIcon, ChevronRightIcon } from '../components/ScopeIcon';
 import { GraphPopup } from '../components/GraphPopup';
 import { StoreBadge } from '../components/StoreBadge';
 import {
-  ButtonRow,
   Confirm,
+  ConfirmActions,
   CheckTarget,
   EmptyState,
   ErrorNote,
   Field,
   NAVIGATOR_EDGES,
-  PrimaryButton,
   Row,
   Screen,
   SecondaryButton,
@@ -539,15 +538,13 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
                   }
                 />
               ) : null}
-              <ButtonRow>
-                <PrimaryButton
-                  label="Create"
-                  onPress={() => void submitCopy(openSession)}
-                  busy={busy}
-                  disabled={copyName.trim().length === 0}
-                />
-                <SecondaryButton label="Cancel" onPress={cancelCopy} disabled={busy} />
-              </ButtonRow>
+              <ConfirmActions
+                confirmLabel="Create list"
+                onConfirm={() => void submitCopy(openSession)}
+                onCancel={cancelCopy}
+                busy={busy}
+                confirmDisabled={copyName.trim().length === 0}
+              />
             </View>
           ) : null}
 
