@@ -5,17 +5,17 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { ItemLocationPicker } from '../components/ItemLocationPicker';
 import {
+  AddCircle,
   Banner,
   Body,
-  ButtonRow,
   Card,
   CompactItemRow,
+  ConfirmActions,
   EmptyState,
   ErrorNote,
   Field,
   NAVIGATOR_EDGES,
   PendingCorrectionLine,
-  PrimaryButton,
   QuantityControl,
   QuantityEditor,
   RowConfirm,
@@ -235,7 +235,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Shopping'> & {
  * proposal); neither write changed.
  *
  * Issue #78: each pending correction is one `PendingCorrectionLine` in the row's
- * `footer` slot (muted "Proposed: X" + a text-style Confirm), only on rows that have
+ * `footer` slot (muted "Proposed: X" + a tick circle), only on rows that have
  * a proposal. `confirmCorrection` and the quorum RPC behind it are unchanged, so a
  * same-proposer confirm still comes back `already_voted` through `ErrorNote`.
  *
@@ -248,7 +248,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Shopping'> & {
  *
  * Issue #79 (one-line add-item composer, parent #76): the #63 composer is now a single
  * row — a label-less `Field` (placeholder "Add an item", in a `flex: 1` wrapper because
- * `Field`'s `style` only reaches the TextInput) plus a compact "+" `PrimaryButton`.
+ * `Field`'s `style` only reaches the TextInput) plus the shared `AddCircle` (#245).
  * `addNewItem`, `addBusyRef`/`addBusy`, `keepFocus` and `blurOnSubmit={false}` are
  * unchanged, so #63's behaviour is too. "N of M checked" is now a small muted caption
  * above it rather than a body-size header line.
@@ -981,10 +981,8 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
             blurOnSubmit={false}
           />
         </View>
-        <PrimaryButton
-          label="+"
+        <AddCircle
           accessibilityLabel="Add item"
-          compact
           onPress={() => void addNewItem()}
           busy={addBusy}
           disabled={addDraft.trim().length === 0}
@@ -1034,7 +1032,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
                 confirmingRemoveId === item.id ? (
                   <RowConfirm
                     message={`Remove ${item.name}?`}
-                    confirmLabel="Remove"
+                    confirmLabel={`Confirm remove ${item.name}`}
                     onConfirm={() => void removeThisItem(item)}
                     onCancel={cancelRemoving}
                     busy={pending.has(item.id)}
@@ -1073,6 +1071,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
                       <PendingCorrectionLine
                         key={correction.proposedSection}
                         proposedSection={correction.proposedSection}
+                        itemName={item.name}
                         onConfirm={() => void confirmCorrection(item, correction.proposedSection)}
                         busy={pending.has(item.id)}
                       />
@@ -1093,47 +1092,31 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
             Everything checked has already been recorded. Reset the list to untick it all for
             next time? No shop is recorded.
           </Body>
-          <View style={styles.confirmActions}>
-            <PrimaryButton
-              label="Reset list"
-              onPress={() => void resetThisList()}
-              busy={finishingShopping}
-              disabled={inFlightTotal > 0}
-              fullWidth
-            />
-            <SecondaryButton
-              label="Cancel"
-              onPress={() => setConfirmingFinish(false)}
-              disabled={finishingShopping}
-            />
-          </View>
+          <ConfirmActions
+            confirmLabel="Reset list"
+            onConfirm={() => void resetThisList()}
+            onCancel={() => setConfirmingFinish(false)}
+            busy={finishingShopping}
+            confirmDisabled={inFlightTotal > 0}
+          />
         </Card>
       ) : confirmingFinish && newCheckedCount > 0 ? (
         <Card>
           <Body>
             {`This records what you've checked since the last finish, in the order you checked it, as a shop at ${storeName ?? 'this store'}.`}
           </Body>
-          <View style={styles.confirmActions}>
-            <PrimaryButton
-              label="Done shopping"
-              onPress={() => void finishThisShop('done')}
-              busy={finishingShopping}
-              disabled={inFlightTotal > 0}
-              fullWidth
-            />
-            <ButtonRow>
-              <SecondaryButton
-                label="Continue at another store"
-                onPress={() => void finishThisShop('continue')}
-                disabled={finishingShopping || inFlightTotal > 0}
-              />
-              <SecondaryButton
-                label="Cancel"
-                onPress={() => setConfirmingFinish(false)}
-                disabled={finishingShopping}
-              />
-            </ButtonRow>
-          </View>
+          <ConfirmActions
+            confirmLabel="Done shopping"
+            onConfirm={() => void finishThisShop('done')}
+            onCancel={() => setConfirmingFinish(false)}
+            busy={finishingShopping}
+            confirmDisabled={inFlightTotal > 0}
+            extraAction={{
+              label: 'Continue at another store',
+              onPress: () => void finishThisShop('continue'),
+              disabled: inFlightTotal > 0,
+            }}
+          />
         </Card>
       ) : (
         <SecondaryButton
@@ -1159,9 +1142,6 @@ function createStyles(tokens: Tokens) {
     },
     addField: {
       flex: 1,
-    },
-    confirmActions: {
-      gap: tokens.space.sm,
     },
     caption: {
       fontSize: tokens.fontSize.caption,

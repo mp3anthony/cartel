@@ -4,13 +4,14 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
+  AddCircle,
   CheckTarget,
+  ConfirmActions,
   EmptyState,
   ErrorNote,
   Field,
   ListSummaryRow,
   NAVIGATOR_EDGES,
-  PrimaryButton,
   Row,
   Screen,
   SecondaryButton,
@@ -195,33 +196,39 @@ export function ListsScreen({
               }
             />
           ) : null}
-          <PrimaryButton
-            label="Create list"
-            onPress={submit}
+          <ConfirmActions
+            confirmLabel="Create list"
+            onConfirm={submit}
+            onCancel={cancelComposing}
             busy={busy}
-            disabled={name.trim().length === 0}
+            confirmDisabled={name.trim().length === 0}
             keepFocus
-            fullWidth
-          />
-          <SecondaryButton
-            label="Cancel"
-            onPress={cancelComposing}
-            disabled={busy}
           />
         </View>
       ) : view.status === 'loaded' && lists.length === 0 ? (
         <EmptyState
+          flushBottom
           heading="No lists yet."
           body={
             household
               ? 'Make one for yourself, or one the whole household can see.'
               : 'Make one for yourself. You can share it with a household later.'
           }
-          actionLabel="New list"
-          onAction={beginComposing}
         />
-      ) : view.status === 'loaded' ? (
-        <PrimaryButton label="New list" onPress={beginComposing} />
+      ) : null}
+
+      {view.status === 'loaded' && !composing ? (
+        // One pressable: the add circle then the "New list" label, where the pill used to sit
+        // (after the lists, or under the empty-state text). `alignSelf` stops the row
+        // stretching to the full screen width.
+        <View style={styles.newList}>
+          <AddCircle
+            accessibilityLabel="New list"
+            label="New list"
+            labelPosition="right"
+            onPress={beginComposing}
+          />
+        </View>
       ) : null}
     </Screen>
   );
@@ -231,6 +238,9 @@ function createStyles(tokens: Tokens) {
   return StyleSheet.create({
     composer: {
       gap: tokens.space.sm,
+    },
+    newList: {
+      alignSelf: 'flex-start',
     },
   });
 }

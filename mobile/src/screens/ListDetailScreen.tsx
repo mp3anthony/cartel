@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
+  AddCircle,
   Banner,
   Body,
   ButtonRow,
@@ -239,7 +240,7 @@ export function ListDetailScreen({
 
   useLayoutEffect(() => {
     // The header carries the list's name for the same reason it carries the
-    // household's on the household screen: it is also what carries back, and naming
+    // household's on the Settings screen: it is also what carries back, and naming
     // the same thing twice on one screen is what the header replaced.
     if (list) {
       navigation.setOptions({ title: list.name });
@@ -722,10 +723,8 @@ export function ListDetailScreen({
             blurOnSubmit={false}
           />
         </View>
-        <PrimaryButton
-          label="+"
+        <AddCircle
           accessibilityLabel="Add item"
-          compact
           onPress={() => add(items)}
           busy={busy}
           disabled={draft.trim().length === 0}
@@ -845,7 +844,7 @@ export function ListDetailScreen({
               item.id === confirmingRemoveId ? (
                 <RowConfirm
                   message={`Remove ${item.name}?`}
-                  confirmLabel="Remove"
+                  confirmLabel={`Confirm remove ${item.name}`}
                   onConfirm={() =>
                     void mutate(
                       () => removeItem(client, item.id),
@@ -946,6 +945,7 @@ export function ListDetailScreen({
           onConfirm={removeListNow}
           onCancel={() => setConfirmingRemove(false)}
           busy={busy}
+          destructive
         />
       ) : (
         <SecondaryButton

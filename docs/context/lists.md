@@ -7,7 +7,7 @@ The shopping lists and what you do on them: who can see a list, how items are ad
 ### Lists
 
 **List**:
-A named, ordered set of items. Created on the Lists screen; opened to a detail screen. Every list lasts until it is removed and can be shopped from again and again: Finish shopping resets its checks rather than ending it. There is no separate kind of "reusable" list and no finished or archived state.
+A named, ordered set of items. Created on the Lists screen (the "New list" control there is the add circle with a thin "New list" label after it, after the lists or under the empty-state text); opened to a detail screen. Every list lasts until it is removed and can be shopped from again and again: Finish shopping resets its checks rather than ending it. There is no separate kind of "reusable" list and no finished or archived state.
 _Avoid_: Basket, cart, reusable list, archived list, completed list
 
 **Personal list**:
@@ -62,7 +62,7 @@ _Avoid_: Delete (for the user-facing action)
 ### Editing and rows
 
 **Add-item composer**:
-The one-line field at the top of a list: "Add an item" with a "+" button. _Decided in #245, not yet built:_ the "+" becomes the shared **Add circle** (see `brand.md`). Enter or "+" adds and keeps focus for the next item. Adding a name already on the list (same name matching as **Item**) does not create a second item: it raises that item's Quantity by 1 and shows a note under the composer ("Milk is now ×2", or "Milk is already ×99" at the ceiling) that stays until the next add or tick. If that item was ticked, it is unticked and raised. The same composer appears in Shopping Mode, at the top. The field uses iOS autocorrect and suggestions, and the name is capitalised on add.
+The one-line field at the top of a list: "Add an item" with a "+" button. _Decided in #245; built in draft PR #258, not on `main`:_ the "+" is the shared **Add circle** (see `brand.md`). Enter or "+" adds and keeps focus for the next item. Adding a name already on the list (same name matching as **Item**) does not create a second item: it raises that item's Quantity by 1 and shows a note under the composer ("Milk is now ×2", or "Milk is already ×99" at the ceiling) that stays until the next add or tick. If that item was ticked, it is unticked and raised. The same composer appears in Shopping Mode, at the top. The field uses iOS autocorrect and suggestions, and the name is capitalised on add.
 _Avoid_: Quick add, input bar
 
 **Rename**:

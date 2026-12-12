@@ -8,14 +8,13 @@ import { ChevronIcon, ChevronRightIcon } from '../components/ScopeIcon';
 import { GraphPopup } from '../components/GraphPopup';
 import { StoreBadge } from '../components/StoreBadge';
 import {
-  ButtonRow,
   Confirm,
+  ConfirmActions,
   CheckTarget,
   EmptyState,
   ErrorNote,
   Field,
   NAVIGATOR_EDGES,
-  PrimaryButton,
   Row,
   Screen,
   SecondaryButton,
@@ -434,6 +433,7 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
           onConfirm={clearAllNow}
           onCancel={cancelClearAll}
           busy={busy}
+          destructive
         />
       ) : (
         <SecondaryButton
@@ -481,10 +481,11 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
               {confirmingDelete ? (
                 <Confirm
                   message="This permanently deletes this shop from your history. This can’t be undone."
-                  confirmLabel="Delete"
+                  confirmLabel="Delete this shop"
                   onConfirm={() => void deleteSessionNow(openSession)}
                   onCancel={cancelDeleteSession}
                   busy={busy}
+                  destructive
                 />
               ) : copying ? null : (
                 // Deliberate exception to content-sized buttons (#229): an equal-width pair
@@ -537,15 +538,13 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
                   }
                 />
               ) : null}
-              <ButtonRow>
-                <PrimaryButton
-                  label="Create"
-                  onPress={() => void submitCopy(openSession)}
-                  busy={busy}
-                  disabled={copyName.trim().length === 0}
-                />
-                <SecondaryButton label="Cancel" onPress={cancelCopy} disabled={busy} />
-              </ButtonRow>
+              <ConfirmActions
+                confirmLabel="Create list"
+                onConfirm={() => void submitCopy(openSession)}
+                onCancel={cancelCopy}
+                busy={busy}
+                confirmDisabled={copyName.trim().length === 0}
+              />
             </View>
           ) : null}
 
