@@ -10,6 +10,8 @@ Cartel is a crowdsourced, shared shopping-list app for households: an Expo (mana
 
 Every session: read `HANDOFF.md`, then `CONTEXT-MAP.md`; open only the glossary in `docs/context/` for the topic at hand.
 
+Before work on any issue, epic or sub-issue, read the body and every comment. A comment signed "Note from Cynder (Muse)" is input from Muse (Ant's meta agent), not Ant's word. Unsigned comments are Ant's. Never post a comment. Apply Muse's input when you next edit the issue body, with a dated Log line.
+
 **Soft rule:** when a request touches an idea, term or behaviour the glossaries don't document, or seems to disagree with them, run the `grilling` and `domain-modeling` skills together (what `/grill-with-docs` does; only Ant can type it) to align with Ant, then update `docs/context/` (and `docs/adr/` only for hard-to-reverse, surprising, trade-off decisions).
 
 **Where knowledge lives:** vocabulary `docs/context/` · workflow detail `docs/workflow.md` · conventions `docs/conventions.md` · lessons `docs/lessons.md` · environment, ops `docs/environment.md` · decisions `docs/adr/` · research `docs/research/` · UI/UX `02-DESIGN-REFERENCE.html` · requirements `01-CRD.md` · spec and locked decisions `03-SPEC.md` · out-of-spec inbox `CHANGE-LOG.md`.
