@@ -21,7 +21,7 @@ import { useLocations } from '../hooks/useLocations';
 import { buildCatalogGroups, isCatalogGroupOpen } from '../lib/itemCatalog';
 import type { ItemCatalogGroup } from '../lib/itemCatalog';
 import { capitaliseFirst, foldItemName } from '../lib/itemName';
-import { MISSING_LOCATION_TITLE, usedAisleNumbers } from '../lib/itemLocationPicker';
+import { acceptLocationLabel, MISSING_LOCATION_TITLE, usedAisleNumbers } from '../lib/itemLocationPicker';
 import { parseLayoutLabel } from '../lib/layoutOrder';
 import { pendingCorrectionsForItemName, voteLocationItemCorrection } from '../lib/locationItemVotes';
 import type { PendingCorrection } from '../lib/locationItemVotes';
@@ -489,7 +489,7 @@ function CatalogGroupSection({
   );
 }
 
-/** "Proposed: X" with a tick circle to confirm it; a real 44pt line, flush with the row's left edge. */
+/** "Proposed: X" with a tick circle to accept it; a real 44pt line, flush with the row's left edge. */
 function ProposedLine({
   proposedSection,
   displayName,
@@ -510,7 +510,7 @@ function ProposedLine({
         {`Proposed: ${proposedSection}`}
       </Text>
       <TickCircle
-        accessibilityLabel={`Confirm ${proposedSection} as the item location for ${displayName}`}
+        accessibilityLabel={acceptLocationLabel(displayName)}
         onPress={onConfirm}
         busy={busy}
       />

@@ -78,6 +78,22 @@ export function isSameAsCurrent(label: string, current: string | null): boolean 
   return current !== null && label === current;
 }
 
+/**
+ * The aisle editor tick's accessible name: "Save aisle" while there is no valid number,
+ * else "Save {aisle}" (`aisleText` is the formatted label, e.g. "Aisle 22").
+ */
+export function saveAisleLabel(aisleText: string | null): string {
+  return aisleText === null ? 'Save aisle' : `Save ${aisleText}`;
+}
+
+/**
+ * The accessible name of the tick that accepts a proposed Item location. Names the item,
+ * because several rows can show a proposal at once; never says "Confirm" (#245).
+ */
+export function acceptLocationLabel(itemName: string): string {
+  return `Accept location for ${itemName}`;
+}
+
 /** Subject the "Missing one? Tell us" link pre-fills on the Feedback form. */
 export const MISSING_LOCATION_TITLE = 'Item location missing';
 

@@ -5,16 +5,20 @@
 //
 // Checks mobile/src/lib/itemLocationPicker.ts: chip list and current-chip marking,
 // the Store's used aisle numbers, the aisle number control, the no-op check (exact
-// match only) and the report body and title. Does NOT check: the component or the screen wiring.
+// match only), the report body and title, and the tick labels (saveAisleLabel,
+// acceptLocationLabel). Covers the helpers only, not the component wiring or the
+// screens.
 import { isDeepStrictEqual } from 'node:util';
 
 import {
+  acceptLocationLabel,
   isSameAsCurrent,
   MISSING_LOCATION_TITLE,
   nudgeAisle,
   parseAisleDraft,
   pickerChips,
   reportTitle,
+  saveAisleLabel,
   usedAisleNumbers,
   withStoreLine,
 } from '../mobile/src/lib/itemLocationPicker.ts';
@@ -99,6 +103,15 @@ expect('reportTitle nothing', reportTitle('', undefined), '');
 
 // withStoreLine.
 expect('withStoreLine', withStoreLine('New World Riccarton', 'Bulk bins'), 'Store: New World Riccarton\n\nBulk bins');
+
+// saveAisleLabel / acceptLocationLabel.
+expect('saveAisleLabel null', saveAisleLabel(null), 'Save aisle');
+expect('saveAisleLabel 22', saveAisleLabel('Aisle 22'), 'Save Aisle 22');
+expect('saveAisleLabel 999', saveAisleLabel('Aisle 999'), 'Save Aisle 999');
+expect('acceptLocationLabel Milk', acceptLocationLabel('Milk'), 'Accept location for Milk');
+const longName = 'Extra Large Free Range Organic Barn Laid Eggs 24 Pack';
+expect('acceptLocationLabel long name exact', acceptLocationLabel(longName), `Accept location for ${longName}`);
+expect('accept label never says Confirm', /confirm/i.test(acceptLocationLabel('Milk')), false);
 
 if (failures.length > 0) {
   console.error(`FAIL: ${failures.length} check(s) failed`);

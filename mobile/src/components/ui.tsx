@@ -18,6 +18,7 @@ import { useBottomNavReserved } from '../navigation/bottomNavReserve';
 import { useTheme } from '../theme/ThemeProvider';
 import { pressFill, pressScale, pressScaleFill, useReduceMotion } from '../theme/motion';
 import { scrimColor, type Tokens } from '../theme/tokens';
+import { acceptLocationLabel } from '../lib/itemLocationPicker';
 import { CloseIcon, PlusIcon, TickIcon } from './HeaderIcons';
 import { CheckIcon, EditIcon, PinIcon } from './RowIcons';
 
@@ -1216,7 +1217,7 @@ export function PendingCorrectionLine({
         {`Proposed: ${proposedSection}`}
       </Text>
       <TickCircle
-        accessibilityLabel={`Confirm ${proposedSection} as the item location for ${itemName}`}
+        accessibilityLabel={acceptLocationLabel(itemName)}
         onPress={onConfirm}
         busy={busy}
       />
