@@ -572,8 +572,6 @@ export function HeaderCircleButton({
   onPress,
   disabled = false,
   busy = false,
-  label,
-  labelPosition = 'left',
   keepFocus = false,
   tone = 'neutral',
 }: {
@@ -586,10 +584,6 @@ export function HeaderCircleButton({
   disabled?: boolean;
   /** Exposed to assistive tech as `busy`; the caller still passes `disabled` to block taps. */
   busy?: boolean;
-  /** Thin inline text beside the circle. Part of the same button and the same hit area. */
-  label?: string;
-  /** Which side of the circle the label sits on. Default left. */
-  labelPosition?: 'left' | 'right';
   /** Web only: stop the tap shifting focus off a neighbouring field; see `PrimaryButton`. */
   keepFocus?: boolean;
 }) {
@@ -608,36 +602,28 @@ export function HeaderCircleButton({
         ? { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() }
         : null)}
       style={({ pressed }) => [
-        label ? styles.touchTargetLabelled : styles.touchTarget,
+        styles.touchTarget,
         pressScale(pressed, reduceMotion),
         disabled && styles.buttonInactive,
       ]}
     >
       {({ pressed }) => (
-        <>
-          {label && labelPosition === 'left' ? (
-            <Text style={styles.headerCircleLabel}>{label}</Text>
-          ) : null}
-          <View
-            style={[
-              styles.headerCircle,
-              tone === 'negative' && styles.headerCircleNegative,
-              pressed && styles.accentFilledSurface,
-              pressFill(pressed, reduceMotion),
-            ]}
-          >
-            {icon(
-              pressed
-                ? tokens.color.accentContrast
-                : tone === 'negative'
-                  ? tokens.color.negative
-                  : tokens.color.textPrimary,
-            )}
-          </View>
-          {label && labelPosition === 'right' ? (
-            <Text style={styles.headerCircleLabel}>{label}</Text>
-          ) : null}
-        </>
+        <View
+          style={[
+            styles.headerCircle,
+            tone === 'negative' && styles.headerCircleNegative,
+            pressed && styles.accentFilledSurface,
+            pressFill(pressed, reduceMotion),
+          ]}
+        >
+          {icon(
+            pressed
+              ? tokens.color.accentContrast
+              : tone === 'negative'
+                ? tokens.color.negative
+                : tokens.color.textPrimary,
+          )}
+        </View>
       )}
     </Pressable>
   );
@@ -646,7 +632,7 @@ export function HeaderCircleButton({
 /**
  * The add circle (#245): the ringed circle-plus, same family as the back and close circles.
  * Used only where it adds one more of something to a list already in view (add an item
- * beside the add field, "New list" on the Lists screen, circle then label). `busy` swaps
+ * beside the add field). `busy` swaps
  * the plus for a spinner in the same 36pt circle so the layout never shifts. Pair with an
  * `accessibilityLabel`.
  */
@@ -655,17 +641,12 @@ export function AddCircle({
   onPress,
   busy = false,
   disabled = false,
-  label,
-  labelPosition,
   keepFocus = false,
 }: {
   accessibilityLabel: string;
   onPress: () => void;
   busy?: boolean;
   disabled?: boolean;
-  /** Thin inline text beside the circle (the Lists screen "New list"). */
-  label?: string;
-  labelPosition?: 'left' | 'right';
   /** See `PrimaryButton`: for a button beside a keep-typing composer field. */
   keepFocus?: boolean;
 }) {
@@ -678,8 +659,6 @@ export function AddCircle({
       onPress={onPress}
       disabled={busy || disabled}
       busy={busy}
-      label={label}
-      labelPosition={labelPosition}
       keepFocus={keepFocus}
     />
   );
@@ -1235,13 +1214,10 @@ export function PendingCorrectionLine({
 export function EmptyState({
   heading,
   body,
-  flushBottom = false,
   ...action
 }: {
   heading: string;
   body: string;
-  /** Drops the bottom padding, for a caller that puts its own row right under the text. */
-  flushBottom?: boolean;
 } & (
   | { actionLabel: string; onAction: () => void }
   | { actionLabel?: undefined; onAction?: undefined }
@@ -1250,7 +1226,7 @@ export function EmptyState({
   const styles = useMemo(() => createStyles(tokens), [tokens]);
 
   return (
-    <View style={[styles.emptyState, flushBottom && styles.emptyStateFlushBottom]}>
+    <View style={styles.emptyState}>
       <Heading>{heading}</Heading>
       <Body>{body}</Body>
       {action.actionLabel ? (
@@ -1773,20 +1749,6 @@ function createStyles(tokens: Tokens) {
       justifyContent: 'center',
       borderRadius: tokens.radius.pill,
     },
-    touchTargetLabelled: {
-      minHeight: tokens.minTouchTarget,
-      minWidth: tokens.minTouchTarget,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: tokens.space.sm,
-      borderRadius: tokens.radius.pill,
-    },
-    headerCircleLabel: {
-      color: tokens.color.textSecondary,
-      fontSize: tokens.fontSize.body,
-      fontWeight: '300',
-    },
     touchTargetPressed: {
       backgroundColor: tokens.color.surfaceSunken,
     },
@@ -2026,9 +1988,6 @@ function createStyles(tokens: Tokens) {
     emptyState: {
       paddingVertical: tokens.space.xl,
       gap: tokens.space.md,
-    },
-    emptyStateFlushBottom: {
-      paddingBottom: 0,
     },
     // ConfirmActions (#245): the optional extra pill line, then the X and tick pair.
     confirmActions: {

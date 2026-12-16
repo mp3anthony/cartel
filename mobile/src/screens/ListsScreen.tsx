@@ -4,7 +4,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
-  AddCircle,
   CheckTarget,
   ConfirmActions,
   EmptyState,
@@ -12,6 +11,7 @@ import {
   Field,
   ListSummaryRow,
   NAVIGATOR_EDGES,
+  PrimaryButton,
   Row,
   Screen,
   SecondaryButton,
@@ -207,28 +207,20 @@ export function ListsScreen({
         </View>
       ) : view.status === 'loaded' && lists.length === 0 ? (
         <EmptyState
-          flushBottom
           heading="No lists yet."
           body={
             household
               ? 'Make one for yourself, or one the whole household can see.'
               : 'Make one for yourself. You can share it with a household later.'
           }
+          actionLabel="New list"
+          onAction={beginComposing}
         />
       ) : null}
 
-      {view.status === 'loaded' && !composing ? (
-        // One pressable: the add circle then the "New list" label, where the pill used to sit
-        // (after the lists, or under the empty-state text). `alignSelf` stops the row
-        // stretching to the full screen width.
-        <View style={styles.newList}>
-          <AddCircle
-            accessibilityLabel="New list"
-            label="New list"
-            labelPosition="right"
-            onPress={beginComposing}
-          />
-        </View>
+      {view.status === 'loaded' && !composing && lists.length > 0 ? (
+        // Same labelled pill as Home, under the lists (circle row reverted 16 Dec 2026).
+        <PrimaryButton label="New list" onPress={beginComposing} />
       ) : null}
     </Screen>
   );
@@ -238,9 +230,6 @@ function createStyles(tokens: Tokens) {
   return StyleSheet.create({
     composer: {
       gap: tokens.space.sm,
-    },
-    newList: {
-      alignSelf: 'flex-start',
     },
   });
 }

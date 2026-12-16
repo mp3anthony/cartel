@@ -59,7 +59,7 @@ The same ringed circle with an X (label "Close"), for dialogs that need a close 
 _Avoid_: Dismiss button
 
 **Add circle**:
-_Decided in #245; built in draft PR #258, not on `main`._ A shared circle-plus component in the same family as the Back and Close circles. Used for add-item beside the add field and for "New list": a row of circle on the left and the label "New list" after it, in the old pill's place at the bottom of the Lists screen (Ant's iPhone check; never in the header, which keeps no right control). Rule: a circle-plus only when it adds one more of something to a list already in view. Where an action needs a word to be understood it stays a labelled pill: Home's "New list" and "Nearby stores", Create / Join household, Invite someone, History's "Reuse list".
+_Decided in #245; built in draft PR #258, not on `main`._ A shared circle-plus component in the same family as the Back and Close circles. Used for add-item beside the add field. The Lists screen "New list" was briefly a circle plus label row (draft PR #258) and was reverted to the Home pill by Ant on 16 Dec 2026; the header keeps no right control. Rule: a circle-plus only when it adds one more of something to a list already in view. Where an action needs a word to be understood it stays a labelled pill: Home's and Lists' "New list", Home's "Nearby stores", Create / Join household, Invite someone, History's "Reuse list".
 _Avoid_: Plus button, FAB
 
 **Confirm actions**:
