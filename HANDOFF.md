@@ -1,14 +1,16 @@
 # HANDOFF
 > Where we left off: current state and carry-over only. Rewritten at every wrap-up.
-## Current state (2026-12-14, session 72)
-- #245 (button cleanup and UI consistency) is being built on the epic branch `feat/245-slice-1-circle-family`; draft PR #258. Slice 1 is done (Ant's iPhone check passed 12 Dec). Slice 1b is complete: the remainder (aisle editor and item location picker X plus tick pair, picker top-right Close removed, "Accept location for {item}" label) was built, independently reviewed (approved after one fix round) and is being committed and pushed to PR #258. Version still 0.0.76 (bump once, at the end of the epic PR).
+## Current state (2026-12-16, session 73)
+- #245 (button cleanup and UI consistency) is being built on the epic branch `feat/245-slice-1-circle-family`; draft PR #258. Slice 1 is done (Ant's iPhone check passed 12 Dec). Slice 1b is complete and pushed (aisle editor and item location picker X plus tick pair, picker top-right Close removed, "Accept location for {item}" label). Version still 0.0.76 (bump once, at the end of the epic PR).
+- Session 73: Ant reverted the Lists screen "New list" from the circle plus label row back to the labelled pill, same as Home's (16 Dec). Built, independently reviewed (approve), pushed as 5c86f27. True revert to main's shape: empty Lists shows the pill in the empty state, with lists one standalone content-sized pill; dead label code and `flushBottom` removed. Docs and the epic body updated. Ant checks it on iPhone (pill at content width, empty Lists screen).
+- Slice 2 is planned and independently reviewed, NOT built. The reviewed plan is in the epic #245 body under "Slice 2 reviewed plan". Ant builds it in a fresh session: Code Writer on that plan, then a separate Code Reviewer.
 - Decided with Ant (13 Dec): the picker's top-right Close is removed now it has its own X and tick pair; the proposed-location accept label is "Accept location for {item}" (a bare "Accept location" rejected).
 - Decided: "Share with household" stays a neutral tick; red tick for permanent actions only (built); #259 stays separate.
 - Dimmed-tick option (a) was built without Ant explicitly confirming it: pair always visible, X always works, tick dimmed until the aisle panel is open with a valid number, chips save on tap (detail in `docs/context/brand.md`). Ant confirms or overrules it on the iPhone check.
 - Still stubs pending a grill: #253 (end of shop: archive the list and ask whether to keep it), #254 (Home complete-shop option, after #253), #255 (non-button UI consistency), #259 (panels that open inline do not scroll into view).
 - `main` stays at 0.0.76; production holds real user data.
 ## Carry-over
-- On-iPhone checks pending (Ant): Lists "Create list" tick keeps keyboard focus; History delete pair not clipped in the popup footer; Finish card at 375pt; proposed-location row is 44pt. 1b remainder: no top-right X in the picker; X and tick sit bottom right; tick dimmed until a valid aisle number; tick reachable with the number pad up (#259 still open); picker row about 24pt taller at 375pt with a long name; VoiceOver reads "Save aisle, dimmed", "Save Aisle 12" and "Accept location for {item}".
+- On-iPhone checks pending (Ant): Lists "Create list" tick keeps keyboard focus; History delete pair not clipped in the popup footer; Finish card at 375pt; proposed-location row is 44pt. Lists "New list" pill at content width, and the empty Lists screen. 1b remainder: no top-right X in the picker; X and tick sit bottom right; tick dimmed until a valid aisle number; tick reachable with the number pad up (#259 still open); picker row about 24pt taller at 375pt with a long name; VoiceOver reads "Save aisle, dimmed", "Save Aisle 12" and "Accept location for {item}".
 - Sidenotes for the build: add `scripts/check-duplicate-name.mjs` to the pre-PR list in `docs/conventions.md`; bump the patch version once at the end of the epic PR. Settled: Finish shopping stays full width, duplicate numbering is lowest unused, "Start shopping" stays hidden with no store (only "Attach a store"), Save/Cancel is the tick and cross pair everywhere.
 - Ant to tag an item in Shopping Mode on his iPhone to confirm it saves.
 - `migration_106` schema drop is overdue (`docs/environment.md`, Migrations). Needs Ant's separate go.
@@ -22,7 +24,7 @@
 - Ant mentioned an unlogged lag issue; he will log it himself.
 ## Next
 1. Ant checks the 1b remainder on iPhone and confirms or overrules the dimmed-tick rule.
-2. Slice 2 (first fix the `InlineRowEditor` order, which is tick left and X right, to match the X-left, tick-right pair used everywhere else), then 3a, 3b, 4b, 4a. Then one version bump and merge on Ant's go.
+2. Build slice 2 from the reviewed plan in the #245 body (first fix the `InlineRowEditor` order to X left, tick right via the shared `ConfirmActions`, no `keepFocus`; plain-text tappable list name heading on the list screen and Shopping Mode; unchanged name closes silently). Planner's seven defaults and Ant's iPhone checks are in the plan. Then 3a, 3b, 4b, 4a, then one version bump and merge on Ant's go.
 3. `migration_106` drop and the Shopping Mode tag check, only on Ant's go.
 - Not ready without a grill: #151, #253, #254, #255, #259.
 ## Where things live
