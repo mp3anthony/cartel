@@ -2,8 +2,8 @@
  * Pure rules for renaming a list from its heading (#245 slice 2). No React, no imports, so
  * `scripts/check-list-name.mjs` can run it directly.
  *
- * List names are not unique (slice 3a owns the duplicate rule for new copies), so a rename
- * does no clash check.
+ * List names are not unique (the numbering for new copies lives in `duplicateName.ts` and only
+ * fills in a suggestion), so a rename does no clash check.
  */
 
 /** The `lists.name` length cap the rename field enforces. */

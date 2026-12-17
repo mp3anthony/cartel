@@ -11,6 +11,7 @@ import {
   CheckTarget,
   CompactItemRow,
   Confirm,
+  ConfirmActions,
   EmptyState,
   ErrorNote,
   Field,
@@ -37,9 +38,11 @@ import { useLocationItems } from '../hooks/useLocationItems';
 import { useLocations } from '../hooks/useLocations';
 import { usePageScroll } from '../hooks/usePageScroll';
 import type { Household, Outcome } from '../lib/household';
+import { DUPLICATE_LIST_LABEL, duplicateListName } from '../lib/duplicateName';
 import { foldItemName } from '../lib/itemName';
 import { MISSING_LOCATION_TITLE, usedAisleNumbers } from '../lib/itemLocationPicker';
 import { parseLayoutLabel } from '../lib/layoutOrder';
+import { LIST_NAME_MAX_LENGTH } from '../lib/listName';
 import { sectionForItemName, tagItemLocation } from '../lib/locationItems';
 import { voteLocationItemCorrection } from '../lib/locationItemVotes';
 import {
@@ -82,7 +85,9 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ListDetail'> & {
  *
  * The list's own name is the heading (`ListNameHeading`, #245 slice 2): tap it to rename in
  * place through `useListNameEditor`. Only one editor or confirm panel is open at a time, the
- * name editor included.
+ * name editor and the Duplicate list dialog included. The Duplicate list dialog (#245 slice 3a)
+ * suggests the base name plus the lowest unused number (`lib/duplicateName.ts`) and closes with
+ * the shared `ConfirmActions` pair.
  *
  * Items render as `CompactItemRow`s (#80, under #76), the same density as Shopping
  * Mode. Issue #102 slice 2 retired the pencil: the check circle ticks, tapping the name
@@ -311,6 +316,7 @@ export function ListDetailScreen({
     cancelEditing();
     setQuantityEditingId(null);
     nameEditor.cancel();
+    cancelCopy();
     confirmingRemoveIdRef.current = itemId;
     setConfirmingRemoveId(itemId);
   }
@@ -332,6 +338,7 @@ export function ListDetailScreen({
     cancelEditing();
     cancelRemoving();
     nameEditor.cancel();
+    cancelCopy();
     setQuantityEditingId(itemId);
   }
 
@@ -340,6 +347,7 @@ export function ListDetailScreen({
     cancelRemoving();
     setQuantityEditingId(null);
     nameEditor.cancel();
+    cancelCopy();
     editingIdRef.current = item.id;
     setEditingMode('rename');
     setEditingName(item.name);
@@ -351,6 +359,7 @@ export function ListDetailScreen({
     cancelRemoving();
     setQuantityEditingId(null);
     nameEditor.cancel();
+    cancelCopy();
     editingIdRef.current = item.id;
     setEditingMode('location');
     setEditingName('');
@@ -551,13 +560,24 @@ export function ListDetailScreen({
     );
   }
 
-  function beginCopy() {
-    if (!list) {
+  function beginDuplicate() {
+    if (!list || lists.status !== 'loaded') {
       return;
     }
     setError(null);
+    cancelEditing();
+    cancelRemoving();
+    setQuantityEditingId(null);
+    setConfirmingRemove(false);
+    setConfirmingShare(false);
     nameEditor.cancel();
-    setCopyName(list.name);
+    setCopyName(
+      duplicateListName(
+        list.name,
+        lists.lists.map((candidate) => candidate.name),
+        LIST_NAME_MAX_LENGTH,
+      ),
+    );
     setCopyShared(false);
     setCopyComposing(true);
   }
@@ -583,10 +603,19 @@ export function ListDetailScreen({
    * on this class of duplication.
    */
   async function submitCopy(sourceItems: ListItemRow[]) {
-    if (copyName.trim().length === 0 || busy) {
+    if (copyName.trim().length === 0 || busy || mutatingRef.current) {
       return;
     }
 
+    mutatingRef.current = true;
+    try {
+      await runCopy(sourceItems);
+    } finally {
+      mutatingRef.current = false;
+    }
+  }
+
+  async function runCopy(sourceItems: ListItemRow[]) {
     setBusy(true);
     setError(null);
 
@@ -896,6 +925,7 @@ export function ListDetailScreen({
         }}
       />
 
+      {/* Slice 3b moves this dialog under ListNameHeading and the pill becomes a circle. */}
       {copyComposing ? (
         <View style={styles.editor}>
           <Field
@@ -904,7 +934,7 @@ export function ListDetailScreen({
             onChangeText={setCopyName}
             autoCapitalize="sentences"
             autoFocus
-            maxLength={60}
+            maxLength={LIST_NAME_MAX_LENGTH}
             editable={!busy}
             onSubmitEditing={() => void submitCopy(items)}
             returnKeyType="done"
@@ -922,22 +952,23 @@ export function ListDetailScreen({
               }
             />
           ) : null}
-          <ButtonRow>
-            <SecondaryButton
-              label="Create"
-              onPress={() => void submitCopy(items)}
-              disabled={busy || copyName.trim().length === 0}
-            />
-            <SecondaryButton label="Cancel" onPress={cancelCopy} disabled={busy} />
-          </ButtonRow>
+          <ConfirmActions
+            confirmLabel="Create list"
+            onConfirm={() => void submitCopy(items)}
+            onCancel={cancelCopy}
+            busy={busy}
+            confirmDisabled={copyName.trim().length === 0}
+          />
         </View>
-      ) : (
+      ) : null}
+
+      {!copyComposing ? (
         <SecondaryButton
-          label="Start new list from this"
-          onPress={beginCopy}
+          label={DUPLICATE_LIST_LABEL}
+          onPress={beginDuplicate}
           disabled={busy || items.length === 0}
         />
-      )}
+      ) : null}
 
       {confirmingRemove ? (
         <Confirm
@@ -954,6 +985,7 @@ export function ListDetailScreen({
           onPress={() => {
             setError(null);
             nameEditor.cancel();
+            cancelCopy();
             setConfirmingRemove(true);
           }}
           disabled={busy}
@@ -976,6 +1008,7 @@ export function ListDetailScreen({
           onPress={() => {
             setError(null);
             nameEditor.cancel();
+            cancelCopy();
             setConfirmingShare(true);
           }}
           disabled={busy}
