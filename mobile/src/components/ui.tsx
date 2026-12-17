@@ -20,7 +20,7 @@ import { pressFill, pressScale, pressScaleFill, useReduceMotion } from '../theme
 import { scrimColor, type Tokens } from '../theme/tokens';
 import { acceptLocationLabel } from '../lib/itemLocationPicker';
 import { CloseIcon, PlusIcon, TickIcon } from './HeaderIcons';
-import { CheckIcon, EditIcon, PinIcon } from './RowIcons';
+import { EditIcon, PinIcon } from './RowIcons';
 
 /**
  * The shared surface every screen sits on. Centralising it is what keeps the ground
@@ -1102,9 +1102,11 @@ export function RowConfirm({
 }
 
 /**
- * The editor a `CompactItemRow` turns into: a small field with ✓ and ✕ beside it,
- * replacing the stacked Field + Save + Cancel blocks. `busy` freezes the whole line
- * while a write is in flight, so neither button can double-submit.
+ * The in-row editor: a small field with the shared `ConfirmActions` pair beside it, X
+ * (cancel) on the left and tick (save) on the right (#245). Used by `CompactItemRow`'s
+ * rename and by `ListNameHeading`. No `keepFocus`: a rename closes on submit, so there is
+ * no keep-typing field to protect. `busy` freezes the whole line while a write is in
+ * flight, so neither button can double-submit.
  */
 export function InlineRowEditor({
   value,
@@ -1148,17 +1150,12 @@ export function InlineRowEditor({
           blurOnSubmit={false}
           style={styles.inlineInput}
         />
-        <IconButton
-          icon={(color) => <CheckIcon color={color} />}
-          accessibilityLabel="Save"
-          onPress={onSubmit}
-          disabled={busy || submitDisabled}
-        />
-        <IconButton
-          icon={(color) => <CloseIcon color={color} />}
-          accessibilityLabel="Cancel"
-          onPress={onCancel}
-          disabled={busy}
+        <ConfirmActions
+          confirmLabel="Save"
+          onConfirm={onSubmit}
+          onCancel={onCancel}
+          busy={busy}
+          confirmDisabled={busy || submitDisabled}
         />
       </View>
     </View>
