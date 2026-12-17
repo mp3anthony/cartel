@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { ItemLocationPicker } from '../components/ItemLocationPicker';
+import { ListNameHeading } from '../components/ListNameHeading';
 import {
   AddCircle,
   Banner,
@@ -23,6 +24,7 @@ import {
   SecondaryButton,
 } from '../components/ui';
 import { useListItems } from '../hooks/useListItems';
+import { useListNameEditor } from '../hooks/useListNameEditor';
 import { useQuantityStepper } from '../hooks/useQuantityStepper';
 import type { ListsView } from '../hooks/useLists';
 import { useLocations } from '../hooks/useLocations';
@@ -45,6 +47,7 @@ import {
   finishShopping,
   MAX_QUANTITY,
   removeItem,
+  renameList,
   resetList,
   setChecked,
   type FinishEnding,
@@ -228,11 +231,11 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Shopping'> & {
  * `CompactItemRow` line (check circle + name, a right-aligned neutral pill for the
  * section, a pencil) instead of a `CheckTarget` plus a separate tag row. An untagged
  * item shows the pencil alone — the "+ Tag aisle" prompt is gone. The pencil turns
- * that row into an `InlineRowEditor`, and `editingItemId` is a single slot, so only
- * one editor is ever open (previously the tag and correction composers had separate
- * ids and could both be open). Tagged vs. untagged only decides which existing write
- * the editor's ✓ calls — `submitTag` (first-write-wins) or `submitCorrection` (quorum
- * proposal); neither write changed.
+ * that row into an inline editor (now the `ItemLocationPicker`, #154), and `editingItemId`
+ * is a single slot, so only one editor is ever open (previously the tag and correction
+ * composers had separate ids and could both be open). Tagged vs. untagged only decides
+ * which existing write the picker's tick calls — `submitTag` (first-write-wins) or
+ * `submitCorrection` (quorum proposal); neither write changed.
  *
  * Issue #78: each pending correction is one `PendingCorrectionLine` in the row's
  * `footer` slot (muted "Proposed: X" + a tick circle), only on rows that have
@@ -267,6 +270,11 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Shopping'> & {
  * Issue #154: the location editor is now `ItemLocationPicker` (chips, no typing), so there
  * is no draft: `submitTag` and `submitCorrection` take the picked label. Its "Missing one?
  * Tell us" link opens Feedback with the Store attached (`reportMissingLocation`).
+ *
+ * #245 slice 2: the list's name is the heading at the top (`ListNameHeading`); tapping it
+ * opens the same rename editor as the list screen (`useListNameEditor`). The write is
+ * local (`writeListName`, its own busy flag), and opening the name editor closes every other
+ * panel here, and each of those closes it. Tapping an item's name still ticks it.
  *
  * Issue #111: each row's `stepper` slot holds a `QuantityControl` (a "+" at 1, a "×N" chip
  * above it) and the chip opens `QuantityEditor` in the row's `editor` slot
@@ -421,6 +429,53 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
   const [addBusy, setAddBusy] = useState(false);
   const addBusyRef = useRef(false);
 
+  // The list name heading's editor (#245 slice 2). Its write has its own busy flag and a
+  // synchronous twin (batched state alone cannot stop a same-tick double submit); errors
+  // go through the same `error` note as every other write here. Called above the early
+  // returns below, like every hook.
+  const [nameBusy, setNameBusy] = useState(false);
+  const nameWritingRef = useRef(false);
+  const nameEditor = useListNameEditor({
+    currentName: list?.name ?? null,
+    write: (name, onSuccess) => void writeListName(name, onSuccess),
+  });
+
+  async function writeListName(name: string, onSuccess: () => void) {
+    if (nameWritingRef.current) {
+      return;
+    }
+    nameWritingRef.current = true;
+    setNameBusy(true);
+    setError(null);
+
+    try {
+      const outcome = await renameList(client, listId, name);
+
+      if (!outcome.ok) {
+        setError(outcome.message);
+        return;
+      }
+
+      // The name lives on the list row the index loaded, so reload the index: the header
+      // title and the Lists screen both read it.
+      await onListsChanged();
+      onSuccess();
+    } finally {
+      nameWritingRef.current = false;
+      setNameBusy(false);
+    }
+  }
+
+  // Opening the name editor closes every other open panel; each of those closes it.
+  function beginRenamingList() {
+    setError(null);
+    cancelEditing();
+    cancelRemoving();
+    setQuantityEditingId(null);
+    setConfirmingFinish(false);
+    nameEditor.begin();
+  }
+
   // Effective checked state for a row: the optimistic overlay above wins while a
   // value is present, otherwise falls back to whatever the database last reported.
   // Used everywhere a row's checked state matters — the row's own `checked` prop,
@@ -521,6 +576,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
     // One slot at a time with the location editor: opening one closes the other.
     cancelEditing();
     setQuantityEditingId(null);
+    nameEditor.cancel();
     confirmingRemoveIdRef.current = itemId;
     setConfirmingRemoveId(itemId);
   }
@@ -529,6 +585,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
     setError(null);
     cancelEditing();
     cancelRemoving();
+    nameEditor.cancel();
     setQuantityEditingId(itemId);
   }
 
@@ -573,6 +630,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
     setError(null);
     cancelRemoving();
     setQuantityEditingId(null);
+    nameEditor.cancel();
     editingItemIdRef.current = itemId;
     setEditingItemId(itemId);
   }
@@ -960,6 +1018,20 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
 
   return (
     <Screen edges={NAVIGATOR_EDGES} align="top" scroll scrollRef={scrollRef}>
+      <ListNameHeading
+        name={list.name}
+        editing={nameEditor.editing}
+        draft={nameEditor.draft}
+        onChangeDraft={nameEditor.setDraft}
+        onBegin={beginRenamingList}
+        onSubmit={nameEditor.submit}
+        onCancel={() => {
+          setError(null);
+          nameEditor.cancel();
+        }}
+        busy={nameBusy}
+      />
+
       <Text style={styles.caption}>{`${checkedCount} of ${items.length} checked`}</Text>
 
       {error ? <ErrorNote message={error} /> : null}
@@ -1123,6 +1195,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
           label="Finish shopping"
           onPress={() => {
             setError(null);
+            nameEditor.cancel();
             setConfirmingFinish(true);
           }}
           disabled={checkedCount === 0 || pending.size > 0 || inFlightTotal > 0}

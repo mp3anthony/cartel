@@ -25,10 +25,12 @@ import {
   SecondaryButton,
 } from '../components/ui';
 import { ItemLocationPicker } from '../components/ItemLocationPicker';
+import { ListNameHeading } from '../components/ListNameHeading';
 import { ReorderableList } from '../components/ReorderableList';
 import { DragHandleIcon } from '../components/RowIcons';
 import { ScopeIcon } from '../components/ScopeIcon';
 import { useListItems } from '../hooks/useListItems';
+import { useListNameEditor } from '../hooks/useListNameEditor';
 import { useQuantityStepper } from '../hooks/useQuantityStepper';
 import type { ListsView } from '../hooks/useLists';
 import { useLocationItems } from '../hooks/useLocationItems';
@@ -78,9 +80,13 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ListDetail'> & {
  * removed list are the same absence, and none of them can be told apart by asking
  * again.
  *
+ * The list's own name is the heading (`ListNameHeading`, #245 slice 2): tap it to rename in
+ * place through `useListNameEditor`. Only one editor or confirm panel is open at a time, the
+ * name editor included.
+ *
  * Items render as `CompactItemRow`s (#80, under #76), the same density as Shopping
  * Mode. Issue #102 slice 2 retired the pencil: the check circle ticks, tapping the name
- * turns that one row into an `InlineRowEditor` (rename field, ✓/✕), and a pin, shown only
+ * turns that one row into an `InlineRowEditor` (rename field, then the X and tick pair), and a pin, shown only
  * when a store is attached, opens the Item location picker (#154: chips, no typing; its
  * "Missing one? Tell us" link opens Feedback with the Store attached) in a location mode.
  * Only one row is edited at a time (`editingId` plus `editingMode`; `editingName` is the
@@ -138,8 +144,6 @@ export function ListDetailScreen({
   // What the one open editor is for: the item's name, or its location at the attached
   // store. `editingName` holds the draft text for either.
   const [editingMode, setEditingMode] = useState<'rename' | 'location'>('rename');
-  const [renamingList, setRenamingList] = useState(false);
-  const [listNameDraft, setListNameDraft] = useState('');
   const [confirmingShare, setConfirmingShare] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [copyComposing, setCopyComposing] = useState(false);
@@ -184,6 +188,23 @@ export function ListDetailScreen({
     lists.status === 'loaded'
       ? lists.lists.find((candidate) => candidate.id === listId) ?? null
       : null;
+
+  // The list name heading's editor (#245 slice 2). The write runs through `mutate()` like
+  // every other write here, and reloads the index first: the name lives on the list row the
+  // index loaded, not on anything `useListItems` reloads, so the header title and the Lists
+  // screen behind it both need that index reloaded to agree with the database.
+  const nameEditor = useListNameEditor({
+    currentName: list?.name ?? null,
+    write: (name, onSuccess) => {
+      void mutate(
+        () => renameList(client, listId, name),
+        async () => {
+          await onListsChanged();
+          onSuccess();
+        },
+      );
+    },
+  });
 
   // Another member removed the item this row was asking about: nothing is left to
   // confirm. Only reacts to a loaded view, so a reload in progress cannot clear it.
@@ -286,9 +307,10 @@ export function ListDetailScreen({
 
   function beginRemoving(itemId: string) {
     setError(null);
-    // One slot at a time with the editor: opening one closes the other.
+    // One slot at a time with the editors: opening one closes the others.
     cancelEditing();
     setQuantityEditingId(null);
+    nameEditor.cancel();
     confirmingRemoveIdRef.current = itemId;
     setConfirmingRemoveId(itemId);
   }
@@ -309,6 +331,7 @@ export function ListDetailScreen({
     setError(null);
     cancelEditing();
     cancelRemoving();
+    nameEditor.cancel();
     setQuantityEditingId(itemId);
   }
 
@@ -316,6 +339,7 @@ export function ListDetailScreen({
     setError(null);
     cancelRemoving();
     setQuantityEditingId(null);
+    nameEditor.cancel();
     editingIdRef.current = item.id;
     setEditingMode('rename');
     setEditingName(item.name);
@@ -326,6 +350,7 @@ export function ListDetailScreen({
     setError(null);
     cancelRemoving();
     setQuantityEditingId(null);
+    nameEditor.cancel();
     editingIdRef.current = item.id;
     setEditingMode('location');
     setEditingName('');
@@ -496,36 +521,22 @@ export function ListDetailScreen({
 
   function removeLocation() {
     // `location_id` lives on the `lists` row the app-wide index holds, not on
-    // anything useListItems reloads — same reasoning as share()/renameList() above,
+    // anything useListItems reloads — same reasoning as share() and the list name editor above,
     // so onListsChanged is what settles this screen and the Lists screen behind it.
     void mutate(() => attachLocation(client, listId, null), onListsChanged);
   }
 
-  function startRenameList() {
-    if (!list) {
-      return;
-    }
-
+  // Opening the name editor closes every other open panel, and each of those openers
+  // closes it, so only one is ever open (#245 slice 2).
+  function beginRenamingList() {
     setError(null);
-    setListNameDraft(list.name);
-    setRenamingList(true);
-  }
-
-  function commitRenameList() {
-    if (listNameDraft.trim().length === 0) {
-      return;
-    }
-
-    // Same reasoning as share(): the name lives on the list row the index loaded,
-    // not on anything useListItems reloads, so the header and the Lists screen
-    // behind it both need that index reloaded to agree with the database.
-    void mutate(
-      () => renameList(client, listId, listNameDraft),
-      async () => {
-        await onListsChanged();
-        setRenamingList(false);
-      },
-    );
+    cancelEditing();
+    cancelRemoving();
+    setQuantityEditingId(null);
+    setConfirmingRemove(false);
+    setConfirmingShare(false);
+    cancelCopy();
+    nameEditor.begin();
   }
 
   function removeListNow() {
@@ -545,6 +556,7 @@ export function ListDetailScreen({
       return;
     }
     setError(null);
+    nameEditor.cancel();
     setCopyName(list.name);
     setCopyShared(false);
     setCopyComposing(true);
@@ -657,7 +669,11 @@ export function ListDetailScreen({
     ? [...loadedItems].sort((x, y) => pendingOrder.indexOf(x.id) - pendingOrder.indexOf(y.id))
     : loadedItems;
   const dragDisabled =
-    busy || editingId !== null || confirmingRemoveId !== null || quantityEditingId !== null;
+    busy ||
+    editingId !== null ||
+    confirmingRemoveId !== null ||
+    quantityEditingId !== null ||
+    nameEditor.editing;
   const canShare = list.householdId === null && inHousehold;
   const attachedLocation =
     list.locationId && locationsView.status === 'loaded'
@@ -667,6 +683,20 @@ export function ListDetailScreen({
 
   return (
     <Screen edges={NAVIGATOR_EDGES} align="top" scroll pageScroll={pageScroll}>
+      <ListNameHeading
+        name={list.name}
+        editing={nameEditor.editing}
+        draft={nameEditor.draft}
+        onChangeDraft={nameEditor.setDraft}
+        onBegin={beginRenamingList}
+        onSubmit={nameEditor.submit}
+        onCancel={() => {
+          setError(null);
+          nameEditor.cancel();
+        }}
+        busy={busy}
+      />
+
       <View style={styles.scope}>
         <ScopeIcon shared={list.householdId !== null} householdName={household?.name ?? null} />
       </View>
@@ -753,7 +783,12 @@ export function ListDetailScreen({
         items={items}
         autoScroll={pageScroll}
         disabled={dragDisabled}
-        dimmed={editingId !== null || confirmingRemoveId !== null || quantityEditingId !== null}
+        dimmed={
+          editingId !== null ||
+          confirmingRemoveId !== null ||
+          quantityEditingId !== null ||
+          nameEditor.editing
+        }
         handleIcon={<DragHandleIcon />}
         handleLabel={(item) => `Drag to reorder ${item.name}`}
         onDrop={(itemId, beforeId, afterId) => dropItem(itemId, beforeId, afterId, loadedItems)}
@@ -861,40 +896,6 @@ export function ListDetailScreen({
         }}
       />
 
-      {renamingList ? (
-        <View style={styles.editor}>
-          <Field
-            label="List name"
-            value={listNameDraft}
-            onChangeText={setListNameDraft}
-            autoCapitalize="sentences"
-            autoFocus
-            maxLength={60}
-            editable={!busy}
-            onSubmitEditing={commitRenameList}
-            returnKeyType="done"
-          />
-          <ButtonRow>
-            <SecondaryButton
-              label="Save"
-              onPress={commitRenameList}
-              disabled={busy || listNameDraft.trim().length === 0}
-            />
-            <SecondaryButton
-              label="Cancel"
-              onPress={() => setRenamingList(false)}
-              disabled={busy}
-            />
-          </ButtonRow>
-        </View>
-      ) : (
-        <SecondaryButton
-          label="Rename list"
-          onPress={startRenameList}
-          disabled={busy}
-        />
-      )}
-
       {copyComposing ? (
         <View style={styles.editor}>
           <Field
@@ -952,6 +953,7 @@ export function ListDetailScreen({
           label="Remove list"
           onPress={() => {
             setError(null);
+            nameEditor.cancel();
             setConfirmingRemove(true);
           }}
           disabled={busy}
@@ -973,6 +975,7 @@ export function ListDetailScreen({
           label="Share with household"
           onPress={() => {
             setError(null);
+            nameEditor.cancel();
             setConfirmingShare(true);
           }}
           disabled={busy}
