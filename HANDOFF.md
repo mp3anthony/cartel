@@ -1,8 +1,10 @@
 # HANDOFF
 > Where we left off: current state and carry-over only. Rewritten at every wrap-up.
-## Current state (2026-12-17, session 75)
-- #245 (button cleanup and UI consistency) is being built on the epic branch `feat/245-slice-1-circle-family`; draft PR #258. Slices 1, 1b and 2 are built, independently reviewed and checked on Ant's iPhone (all passed, 17 Dec). Slice 3a is built (4d20739), independently reviewed (approve) and pushed to the draft PR, NOT yet checked on Ant's iPhone. Version still 0.0.76 (bump once, at the end of the epic PR).
-- Slice 3a: "Duplicate list" pill, suggested name by lowest unused number ("Weekly shop" gives "Weekly shop 2"), tick labelled "Create list", dialog closes when any other panel opens. iPhone checks are listed in the #245 body under "Slice 3a reviewed plan". Reviewer low notes (none blocking): `setBusy(false)` per branch not in `finally`; redundant loaded guard in `beginDuplicate`; UTF-16 slice on emoji past 60 characters; internal double spaces kept.
+## Current state (2026-12-17, session 76)
+- #245 (button cleanup and UI consistency) is being built on the epic branch `feat/245-slice-1-circle-family`; draft PR #258. Slices 1, 1b, 2 and 3a are built, independently reviewed and checked on Ant's iPhone (all passed, 17 Dec). Version still 0.0.76 (bump once, at the end of the epic PR).
+- Slice 3b is planned and independently reviewed (approve with changes, fixes folded in); NOT built. The full plan is in the #245 body under "Slice 3b reviewed plan". Ant answered Q1 yes (confirm ticks read "Confirm remove list" and "Confirm share with household"; also update `docs/conventions.md` line 41 and the `Confirm` doc comment at `ui.tsx:1245`) and Q2 yes (Start shopping becomes the accent `PrimaryButton`, content-sized). Ant builds it in a fresh session: Code Writer from the plan, then a separate Code Reviewer.
+- Slice 3b design, decided in a grill: circles Duplicate, Share (personal lists in a household only), Bin beside the list name; one panel slot under the heading, one panel open at a time; "Store options" pill opens an inline panel (Change store, Remove store immediate, cross); stacked bottom pills deleted; no #259 work.
+- Slice 3a low notes: the plan folds in `setBusy(false)` in `finally` and the emoji surrogate cut; the loaded guard stays (TypeScript needs it) and internal double spaces stay.
 - Decided: "Share with household" stays a neutral tick; red tick for permanent actions only (built); #259 stays separate; list names stay non-unique (numbering only fills the Duplicate suggestion).
 - Still stubs pending a grill: #253 (end of shop: archive the list and ask whether to keep it), #254 (Home complete-shop option, after #253), #255 (non-button UI consistency), #259 (panels that open inline do not scroll into view).
 - `main` stays at 0.0.76; production holds real user data.
@@ -19,7 +21,7 @@
 - Test data on the shared Supabase project, anonymous and inert: lists "ZZ test 102" (59344e62-4855-4942-acda-d3d45f8fe244) and "ZZ test 111" (5a348252-1488-4cf2-9d02-a904ba20546a). Clean up by id only, never a blanket wipe.
 - Ant mentioned an unlogged lag issue; he will log it himself.
 ## Next
-1. Ant checks slice 3a on his iPhone. Then plan and build 3b, then 4b, 4a (Planner, Code Writer, separate Code Reviewer each), then one version bump and merge on Ant's go, after his iPhone sign-off.
+1. Build 3b from the reviewed plan (Code Writer, separate Code Reviewer), Ant checks it on his iPhone. Then plan and build 4b, 4a (Planner, Code Writer, separate Code Reviewer each), then one version bump and merge on Ant's go, after his iPhone sign-off.
 2. `migration_106` drop and the Shopping Mode tag check, only on Ant's go.
 - Not ready without a grill: #151, #253, #254, #255, #259.
 ## Where things live
