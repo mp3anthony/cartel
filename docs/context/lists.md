@@ -34,7 +34,7 @@ Removes a list from view. The row is hidden, not destroyed. _Decided in #245, no
 _Avoid_: Delete list (the list is not erased)
 
 **List screen actions** (decided in #245, not yet built):
-"Start shopping" is the single prominent button. A "Store options" button holds Change store and Remove store; it reads "Attach a store" when the list has no store. Beside the list name sit circles: Duplicate list (two overlapping squares), Share with household (personal lists only; one-way per ADR 0006, so it keeps its confirm panel) and Remove list (bin). The separate "Rename list" button goes away: the name is renamed by tap (see **Rename**). Nothing is stacked under the list.
+"Start shopping" is the single prominent button. A "Store options" button holds Change store and Remove store; it reads "Attach a store" when the list has no store. Beside the list name sit circles: Duplicate list (two overlapping squares), Share with household (personal lists only; one-way per ADR 0006, so it keeps its confirm panel) and Remove list (bin). The separate "Rename list" button is gone (built in draft PR #258, slice 2): the name is renamed by tap (see **Rename**). Nothing is stacked under the list.
 _Avoid_: Action stack, list menu
 
 ### Items
@@ -67,7 +67,7 @@ _Avoid_: Quick add, input bar
 
 **Rename**:
 Tapping the name on list detail turns that row into a small field (Return or ✓ saves, ✕ cancels). One editor is open at a time, and dragging is off while it is open. Renaming onto another item's name on the list is rejected with a message and the editor stays open; a case-only change to the item's own name (bread to Bread) is allowed.
-_Decided in #245, not yet built:_ this is the one rename pattern for the whole app: tap the name, inline editor with tick and cross, never a pencil (retired in #102). The list name, shown at the top of the list screen and in Shopping Mode, is renamed the same way in both.
+_Decided in #245; built in draft PR #258 (slice 2), not on `main`:_ this is the one rename pattern for the whole app: tap the name, inline editor with the X (cancel, left) and tick (save, right) pair, never a pencil (retired in #102). The list name, shown as plain text at the top of the list screen and in Shopping Mode, is renamed the same way in both. A long name wraps in full. Saving an unchanged name just closes the editor with no write (a case-only change still saves); an empty name keeps the tick dimmed; a failed save keeps the editor open with the error; with two members renaming at once, the last save wins. List names are not unique, so a rename does no duplicate check. Only one editor or confirm panel is open at a time, the name editor included.
 _Avoid_: Edit mode, inline edit sheet
 
 **Location pin**:

@@ -7,7 +7,7 @@ The act of shopping: walking a store with a list, finishing the shop, and lookin
 ### In the store
 
 **Shopping Mode**:
-The screen opened by "Start shopping" on a list detail, where items are checked off in **Layout order** (built in #153, 0.0.63), with larger touch targets and type than the rest of the app. The add-item composer sits at the top, where attention is while shopping.
+The screen opened by "Start shopping" on a list detail, where items are checked off in **Layout order** (built in #153, 0.0.63), with larger touch targets and type than the rest of the app. The list's name is the heading at the top (tap it to rename, as on the list screen; built in draft PR #258, not on `main`). The add-item composer sits at the top, where attention is while shopping.
 _Avoid_: Trip mode, store mode
 
 **Route order**:
