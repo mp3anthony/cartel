@@ -7,9 +7,6 @@
  * database constraint).
  */
 
-/** The label of the list screen's duplicate action. */
-export const DUPLICATE_LIST_LABEL = 'Duplicate list';
-
 /**
  * Splits a trailing whole number off a name: "Week 52" gives base "Week", number 52. A
  * digits-only name gives base '' and that number; a name with no space-separated trailing

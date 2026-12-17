@@ -4,12 +4,11 @@
 // --experimental-strip-types.
 //
 // Checks mobile/src/lib/duplicateName.ts: the trailing number split, the lowest unused
-// number, the bare name counting as 1, case and spacing matching, the length cap and the
-// label. Covers the helpers only, not the dialog or the screen.
+// number, the bare name counting as 1, case and spacing matching, and the
+// length cap. Covers the helpers only, not the dialog or the screen.
 import { isDeepStrictEqual } from 'node:util';
 
 import {
-  DUPLICATE_LIST_LABEL,
   duplicateListName,
   splitTrailingNumber,
 } from '../mobile/src/lib/duplicateName.ts';
@@ -62,7 +61,6 @@ const emojiCut = duplicateListName(emojiBase, [emojiBase], 60);
 expect('cap: no lone surrogate', /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(emojiCut), false);
 expect('cap: emoji fits', emojiCut.length <= 60, true);
 
-expect('label', DUPLICATE_LIST_LABEL, 'Duplicate list');
 
 if (failures.length > 0) {
   console.error(`FAIL: ${failures.length} check(s) failed`);

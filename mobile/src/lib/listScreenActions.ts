@@ -1,47 +1,61 @@
 /**
- * Pure rules for the list screen's header circles and panels (#245 slice 3b). No React, no
- * imports, so `scripts/check-list-screen-actions.mjs` can run it directly.
+ * Pure rules for the list screen's scope toggle, panels and labels (#245 slice 3c). No React,
+ * no imports, so `scripts/check-list-screen-actions.mjs` can run it directly.
  */
 
-export const REMOVE_LIST_LABEL = 'Remove list';
-export const SHARE_LIST_LABEL = 'Share with household';
-/** The confirm ticks carry their own labels so VoiceOver does not hear the circle's name twice. */
+/** The confirm ticks carry their own labels so VoiceOver does not hear the control's name twice. */
 export const CONFIRM_REMOVE_LIST_LABEL = 'Confirm remove list';
 export const CONFIRM_SHARE_LIST_LABEL = 'Confirm share with household';
 export const STORE_OPTIONS_LABEL = 'Store options';
 export const CLOSE_STORE_OPTIONS_LABEL = 'Close store options';
+export const START_SHOPPING_LABEL = 'Start shopping';
+export const PERSONAL_SEGMENT_LABEL = 'Personal';
 
-/** The one list-level panel open under the heading at a time. */
-export type ListPanel = 'duplicate' | 'remove' | 'share' | 'storeOptions';
+/** Shown when someone taps the person side of a shared list: sharing cannot be undone (ADR 0006). */
+export const SHARED_IS_ONE_WAY_NOTE =
+  "A shared list can't be made personal again. To keep a personal copy, duplicate it from your Lists.";
 
-export type ListHeaderAction = {
-  key: 'duplicate' | 'share' | 'remove';
-  label: string;
-  disabled: boolean;
-};
+/** The list-level panels that open under the heading, one at a time. */
+export const LIST_PANELS = ['share', 'storeOptions'] as const;
+export type ListPanel = (typeof LIST_PANELS)[number];
+
+export function sharedSegmentLabel(householdName: string | null): string {
+  return `Shared with ${householdName ?? 'your household'}`;
+}
+
+export type ScopeToggleState =
+  | { show: false }
+  | {
+      show: true;
+      selected: 'personal' | 'shared';
+      sharedAction: 'confirmShare' | 'none';
+      personalAction: 'explainOneWay' | 'none';
+      disabled: boolean;
+    };
 
 /**
- * The circles beside the list name, left to right: Duplicate, Share (personal lists in a
- * household only) and Bin. Duplicate is also disabled for an empty list.
+ * The house/person switch. A personal list with no household has nothing to switch to, so
+ * the screen shows the static person icon instead. The switch only goes one way: personal to
+ * shared, behind a confirm; the person side of a shared list explains why not.
  */
-export function listHeaderActions({
-  canShare,
-  hasItems,
+export function scopeToggle({
+  shared,
+  inHousehold,
   busy,
 }: {
-  canShare: boolean;
-  hasItems: boolean;
+  shared: boolean;
+  inHousehold: boolean;
   busy: boolean;
-}): ListHeaderAction[] {
-  const actions: ListHeaderAction[] = [
-    { key: 'duplicate', label: 'Duplicate list', disabled: busy || !hasItems },
-  ];
-
-  if (canShare) {
-    actions.push({ key: 'share', label: SHARE_LIST_LABEL, disabled: busy });
+}): ScopeToggleState {
+  if (!inHousehold && !shared) {
+    return { show: false };
   }
 
-  actions.push({ key: 'remove', label: REMOVE_LIST_LABEL, disabled: busy });
-
-  return actions;
+  return {
+    show: true,
+    selected: shared ? 'shared' : 'personal',
+    sharedAction: shared ? 'none' : 'confirmShare',
+    personalAction: shared ? 'explainOneWay' : 'none',
+    disabled: busy,
+  };
 }

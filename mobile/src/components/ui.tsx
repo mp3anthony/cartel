@@ -142,6 +142,9 @@ export function Card({ children }: { children: ReactNode }) {
  * (`02-DESIGN-REFERENCE.html`, "Decided in #110"), plus the equal-width pair on Home's
  * Start a shop card (#213), where the row parent sizes each slot. It is meaningless inside
  * a wrapping `ButtonRow`.
+ *
+ * Every pill is drawn 36pt tall inside a 44pt hit box (the outer Pressable), label 15
+ * (#245 slice 3c). `keepFocus` and the content or stretch sizing live on the outer one.
  */
 export function PrimaryButton({
   label,
@@ -194,17 +197,27 @@ export function PrimaryButton({
         ? { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() }
         : null)}
       style={({ pressed }) => [
-        styles.primaryButton,
+        styles.buttonTarget,
         fullWidth ? styles.buttonFullWidth : styles.buttonContent,
-        pressed && styles.primaryButtonPressed,
-        pressScaleFill(pressed, reduceMotion),
+        pressScale(pressed, reduceMotion),
         inactive && styles.buttonInactive,
       ]}
     >
-      {busy ? (
-        <ActivityIndicator color={tokens.color.accentContrast} />
-      ) : (
-        <Text style={styles.primaryButtonLabel}>{label}</Text>
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.primaryButton,
+            fullWidth && styles.buttonPillFullWidth,
+            pressed && styles.primaryButtonPressed,
+            pressFill(pressed, reduceMotion),
+          ]}
+        >
+          {busy ? (
+            <ActivityIndicator size="small" color={tokens.color.accentContrast} />
+          ) : (
+            <Text style={styles.primaryButtonLabel}>{label}</Text>
+          )}
+        </View>
       )}
     </Pressable>
   );
@@ -244,24 +257,32 @@ export function SecondaryButton({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.secondaryButton,
+        styles.buttonTarget,
         fullWidth ? styles.buttonFullWidth : styles.buttonContent,
-        pressed && styles.secondaryButtonPressed,
-        pressScaleFill(pressed, reduceMotion),
-        disabled && styles.secondaryButtonDisabled,
+        pressScale(pressed, reduceMotion),
         disabled && styles.buttonInactive,
       ]}
     >
       {({ pressed }) => (
-        <Text
+        <View
           style={[
-            styles.secondaryButtonLabel,
-            pressed && styles.accentFilledLabel,
+            styles.secondaryButton,
+            fullWidth && styles.buttonPillFullWidth,
+            pressed && styles.secondaryButtonPressed,
+            disabled && styles.secondaryButtonDisabled,
             pressFill(pressed, reduceMotion),
           ]}
         >
-          {label}
-        </Text>
+          <Text
+            style={[
+              styles.secondaryButtonLabel,
+              pressed && styles.accentFilledLabel,
+              pressFill(pressed, reduceMotion),
+            ]}
+          >
+            {label}
+          </Text>
+        </View>
       )}
     </Pressable>
   );
@@ -382,25 +403,27 @@ export function Row({
 
 /**
  * A list as one row (#89): the name on one line, a quieter secondary line beneath it
- * (store and progress, see `listSecondaryText` in lists.ts), and a trailing slot (the
- * scope icon). `Row` speaks only its `label`, so a row with a second line and an icon
- * needs its own accessible name: `accessibilityLabel` carries the whole sentence (for
- * example "Weekly shop, Countdown Ponsonby, 3 of 12, Shared with Smiths").
+ * (store and progress, see `listSecondaryText` in lists.ts), and an optional `actions` slot
+ * (the Duplicate and Bin circles on the Lists screen). `Row` speaks only its `label`, so a
+ * row with a second line needs its own accessible name: `accessibilityLabel` carries the
+ * whole sentence (for example "Weekly shop, Countdown Ponsonby, 3 of 12").
  *
- * Always a button: every list row opens its list. Composed beside `Row` rather than
+ * The text column is the button: every list row opens its list. `actions` sit beside it
+ * as a sibling, never inside the Pressable (nested buttons cause hydration warnings, see
+ * docs/lessons.md), so tapping a circle never opens the list. Composed beside `Row` rather than
  * widening `Row` for two callers (conventions: shared primitives are not widened for
  * one caller).
  */
 export function ListSummaryRow({
   name,
   secondary,
-  trailing,
+  actions,
   onPress,
   accessibilityLabel,
 }: {
   name: string;
   secondary: string;
-  trailing?: ReactNode;
+  actions?: ReactNode;
   onPress: () => void;
   accessibilityLabel: string;
 }) {
@@ -408,22 +431,24 @@ export function ListSummaryRow({
   const styles = useMemo(() => createStyles(tokens), [tokens]);
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-    >
-      <View style={styles.summaryText}>
-        <Text numberOfLines={1} style={styles.summaryName}>
-          {name}
-        </Text>
-        <Text numberOfLines={1} style={styles.summarySecondary}>
-          {secondary}
-        </Text>
-      </View>
-      {trailing}
-    </Pressable>
+    <View style={[styles.row, styles.summaryRow]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        onPress={onPress}
+        style={({ pressed }) => [styles.summaryPress, pressed && styles.rowPressed]}
+      >
+        <View style={styles.summaryText}>
+          <Text numberOfLines={1} style={styles.summaryName}>
+            {name}
+          </Text>
+          <Text numberOfLines={1} style={styles.summarySecondary}>
+            {secondary}
+          </Text>
+        </View>
+      </Pressable>
+      {actions}
+    </View>
   );
 }
 
@@ -1602,19 +1627,27 @@ function createStyles(tokens: Tokens) {
       gap: tokens.space.sm,
       ...tokens.elevation.card,
     },
+    // The outer Pressable is the 44pt hit box; the pill inside is drawn 36pt (#245 slice 3c).
+    buttonTarget: {
+      minHeight: tokens.minTouchTarget,
+      justifyContent: 'center',
+      borderRadius: tokens.radius.pill,
+    },
     primaryButton: {
       backgroundColor: tokens.color.accent,
       borderRadius: tokens.radius.pill,
-      minHeight: tokens.minTouchTarget,
+      minHeight: tokens.control.pillHeight,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: tokens.space.lg,
+      paddingHorizontal: tokens.control.pillPaddingX,
     },
     buttonContent: {
       alignSelf: 'flex-start',
     },
     buttonFullWidth: {
       alignSelf: 'stretch',
+    },
+    buttonPillFullWidth: {
       // Less side padding than the content-sized pill, so a label fits in a half-width slot (#213).
       paddingHorizontal: tokens.space.sm,
     },
@@ -1629,7 +1662,8 @@ function createStyles(tokens: Tokens) {
     },
     primaryButtonLabel: {
       color: tokens.color.accentContrast,
-      fontSize: tokens.fontSize.body,
+      fontSize: tokens.fontSize.control,
+      textAlign: 'center',
       fontWeight: '600',
     },
     secondaryButton: {
@@ -1637,10 +1671,10 @@ function createStyles(tokens: Tokens) {
       borderWidth: 1,
       borderColor: tokens.color.border,
       backgroundColor: tokens.color.surface,
-      minHeight: tokens.minTouchTarget,
+      minHeight: tokens.control.pillHeight,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: tokens.space.lg,
+      paddingHorizontal: tokens.control.pillPaddingX,
     },
     secondaryButtonPressed: {
       backgroundColor: tokens.color.accent,
@@ -1662,7 +1696,8 @@ function createStyles(tokens: Tokens) {
     },
     secondaryButtonLabel: {
       color: tokens.color.textPrimary,
-      fontSize: tokens.fontSize.body,
+      fontSize: tokens.fontSize.control,
+      textAlign: 'center',
       fontWeight: '600',
     },
     buttonInactive: {
@@ -1726,6 +1761,19 @@ function createStyles(tokens: Tokens) {
     },
     // ListSummaryRow's name-over-secondary column. `rowLabel` is `flex: 1` so it
     // fills a plain row; the name here has its own style so it can't grow vertically.
+    summaryRow: {
+      paddingHorizontal: 0,
+      paddingRight: tokens.space.sm,
+      gap: tokens.space.sm,
+    },
+    summaryPress: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: tokens.minTouchTarget,
+      justifyContent: 'center',
+      paddingHorizontal: tokens.space.md,
+      borderRadius: tokens.radius.md,
+    },
     summaryText: {
       flex: 1,
       paddingVertical: tokens.space.xs,

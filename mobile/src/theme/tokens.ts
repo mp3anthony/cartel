@@ -82,8 +82,10 @@ const darkPalette: Palette = {
 
 const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 const radius = { sm: 8, md: 14, lg: 20, pill: 999 } as const;
-const fontSize = { caption: 13, body: 16, title: 22, display: 30 } as const;
+const fontSize = { caption: 13, control: 15, body: 16, title: 22, display: 30 } as const;
 const minTouchTarget = 44;
+/** Pills are drawn 36pt tall inside the 44pt hit area (#245 slice 3c). */
+const control = { pillHeight: 36, pillPaddingX: 14 } as const;
 
 type Elevation = {
   card: {
@@ -119,6 +121,7 @@ export type Tokens = {
   fontSize: typeof fontSize;
   elevation: Elevation;
   minTouchTarget: number;
+  control: typeof control;
 };
 
 export const lightTokens: Tokens = {
@@ -128,6 +131,7 @@ export const lightTokens: Tokens = {
   fontSize,
   elevation: buildElevation('#2B2320'),
   minTouchTarget,
+  control,
 };
 
 export const darkTokens: Tokens = {
@@ -137,6 +141,7 @@ export const darkTokens: Tokens = {
   fontSize,
   elevation: buildElevation('#000000'),
   minTouchTarget,
+  control,
 };
 
 /** The dialog scrim's full-screen dim (`ui.tsx`). Deliberately

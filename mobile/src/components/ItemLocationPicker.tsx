@@ -299,7 +299,7 @@ function createStyles(tokens: Tokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: tokens.space.xs,
-      minHeight: 36,
+      minHeight: tokens.control.pillHeight,
       paddingHorizontal: tokens.space.md,
       borderRadius: tokens.radius.pill,
       borderWidth: 1,
@@ -315,7 +315,7 @@ function createStyles(tokens: Tokens) {
       borderColor: tokens.color.accent,
     },
     chipLabel: {
-      fontSize: tokens.fontSize.body,
+      fontSize: tokens.fontSize.control,
       fontWeight: '600',
       color: tokens.color.textPrimary,
     },

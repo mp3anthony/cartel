@@ -753,7 +753,7 @@ function createStyles(tokens: Tokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: tokens.space.xs,
-      minHeight: 36,
+      minHeight: tokens.control.pillHeight,
       paddingHorizontal: tokens.space.md,
       paddingVertical: tokens.space.xs,
       borderRadius: tokens.radius.pill,
@@ -766,7 +766,7 @@ function createStyles(tokens: Tokens) {
     },
     chipLabel: {
       flexShrink: 1,
-      fontSize: tokens.fontSize.body,
+      fontSize: tokens.fontSize.control,
       fontWeight: '600',
       color: tokens.color.textPrimary,
     },

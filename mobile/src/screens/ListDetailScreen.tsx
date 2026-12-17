@@ -8,10 +8,8 @@ import {
   Banner,
   Body,
   ButtonRow,
-  CheckTarget,
   CompactItemRow,
   Confirm,
-  ConfirmActions,
   EmptyState,
   ErrorNote,
   Field,
@@ -21,17 +19,17 @@ import {
   PrimaryButton,
   QuantityControl,
   QuantityEditor,
-  Row,
   RowConfirm,
   Screen,
   SecondaryButton,
 } from '../components/ui';
-import { BinIcon, CloseIcon, DuplicateIcon, ShareIcon } from '../components/HeaderIcons';
+import { CloseIcon } from '../components/HeaderIcons';
 import { ItemLocationPicker } from '../components/ItemLocationPicker';
 import { ListNameHeading } from '../components/ListNameHeading';
 import { ReorderableList } from '../components/ReorderableList';
 import { DragHandleIcon } from '../components/RowIcons';
 import { ScopeIcon } from '../components/ScopeIcon';
+import { ScopeToggle } from '../components/ScopeToggle';
 import { useListItems } from '../hooks/useListItems';
 import { useListNameEditor } from '../hooks/useListNameEditor';
 import { useQuantityStepper } from '../hooks/useQuantityStepper';
@@ -40,32 +38,28 @@ import { useLocationItems } from '../hooks/useLocationItems';
 import { useLocations } from '../hooks/useLocations';
 import { usePageScroll } from '../hooks/usePageScroll';
 import type { Household, Outcome } from '../lib/household';
-import { duplicateListName } from '../lib/duplicateName';
 import { foldItemName } from '../lib/itemName';
 import { MISSING_LOCATION_TITLE, usedAisleNumbers } from '../lib/itemLocationPicker';
 import { parseLayoutLabel } from '../lib/layoutOrder';
-import { LIST_NAME_MAX_LENGTH } from '../lib/listName';
 import {
   CLOSE_STORE_OPTIONS_LABEL,
-  CONFIRM_REMOVE_LIST_LABEL,
   CONFIRM_SHARE_LIST_LABEL,
+  SHARED_IS_ONE_WAY_NOTE,
+  START_SHOPPING_LABEL,
   STORE_OPTIONS_LABEL,
-  listHeaderActions,
+  scopeToggle,
   type ListPanel,
 } from '../lib/listScreenActions';
 import { sectionForItemName, tagItemLocation } from '../lib/locationItems';
 import { voteLocationItemCorrection } from '../lib/locationItemVotes';
 import {
   addOrBumpItem,
-  addItems,
   attachLocation,
-  createList,
   findNameClash,
   MAX_QUANTITY,
   moveItem,
   promoteList,
   removeItem,
-  removeList,
   renameItem,
   renameList,
   setChecked,
@@ -94,12 +88,14 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ListDetail'> & {
  * again.
  *
  * The list's own name is the heading (`ListNameHeading`, #245 slice 2): tap it to rename in
- * place through `useListNameEditor`. Beside the name sit the Duplicate, Share (personal lists in
- * a household only) and Bin circles (#245 slice 3b, `lib/listScreenActions.ts`). They open one
- * panel in a single slot under the heading (`listPanel`: Duplicate list dialog, Remove list or
- * Share confirm, or the Store options panel), one at a time and never beside an open editor.
- * The Duplicate list dialog (slice 3a) suggests the base name plus the lowest unused number
- * (`lib/duplicateName.ts`) and closes with the shared `ConfirmActions` pair.
+ * place through `useListNameEditor`. Above it sits the scope switch (#245 slice 3c,
+ * `ScopeToggle`; a static person icon when there is no household): house side on a personal
+ * list opens the Share confirm in the panel slot, person side on a shared list shows the
+ * one-way note (a shared list cannot go back, ADR 0006). Under the name sit "Shopping at X"
+ * and the equal-size "Start shopping" and "Store options" pair; Store options opens one panel
+ * (`listPanel`, `lib/listScreenActions.ts`) with Change store, Remove store and an X on one
+ * row. Only one panel is ever open, and never beside an open editor. Duplicate and Remove live
+ * on the Lists screen's rows.
  *
  * Items render as `CompactItemRow`s (#80, under #76), the same density as Shopping
  * Mode. Issue #102 slice 2 retired the pencil: the check circle ticks, tapping the name
@@ -163,8 +159,8 @@ export function ListDetailScreen({
   const [editingMode, setEditingMode] = useState<'rename' | 'location'>('rename');
   // The one list-level panel open under the heading, or null (#245 slice 3b).
   const [listPanel, setListPanel] = useState<ListPanel | null>(null);
-  const [copyName, setCopyName] = useState('');
-  const [copyShared, setCopyShared] = useState(false);
+  // The one-way note shown after tapping the person side of a shared list (#245 slice 3c).
+  const [oneWayNote, setOneWayNote] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The note under the composer after an add that bumped an existing item (#111), or null.
@@ -262,6 +258,12 @@ export function ListDetailScreen({
       setListPanel((panel) => (panel === 'share' ? null : panel));
     }
   }, [lists.status, stillShareable]);
+
+  // The scope changed under the note (shared here or elsewhere, or the household was left): it
+  // no longer describes the list.
+  useEffect(() => {
+    setOneWayNote(false);
+  }, [list?.householdId, inHousehold]);
 
   // The pin's data: sections already tagged at the attached store. Called unconditionally
   // (null until a store is attached), above this screen's early returns.
@@ -581,24 +583,13 @@ export function ListDetailScreen({
     nameEditor.begin();
   }
 
-  function removeListNow() {
-    void mutate(
-      () => removeList(client, listId),
-      async () => {
-        // A removed list has nothing left on this screen to show — reload the index
-        // so it drops out there too, and leave for the one that still does.
-        await onListsChanged();
-        backToLists(navigation, listId);
-      },
-    );
-  }
-
   // Panel helpers (#245 slice 3b). Opening a list panel closes every item-level slot and the
-  // name editor, and replaces whichever list panel was open, so only one is ever open.
+  // name editor, and replaces whichever list panel was open, so only one is ever open. Every
+  // opener (item, name editor or panel) goes through here or `closeListPanel`, so the one-way
+  // note is cleared with them.
   function closeListPanel() {
     setListPanel(null);
-    setCopyName('');
-    setCopyShared(false);
+    setOneWayNote(false);
   }
 
   function closeItemPanels() {
@@ -608,107 +599,28 @@ export function ListDetailScreen({
   }
 
   function openListPanel(panel: ListPanel) {
-    // A re-tap on the open panel's circle is a no-op, so a typed Duplicate name survives.
+    setOneWayNote(false);
     if (listPanel === panel) {
       return;
     }
     setError(null);
     closeItemPanels();
     nameEditor.cancel();
-    setCopyName('');
-    setCopyShared(false);
     setListPanel(panel);
   }
 
-  function beginDuplicate() {
-    if (!list || lists.status !== 'loaded') {
+  // The person side of a shared list: explain it cannot go back. Closes any open panel;
+  // tapping it again dismisses the note.
+  function toggleOneWayNote() {
+    if (oneWayNote) {
+      setOneWayNote(false);
       return;
     }
-    if (listPanel === 'duplicate') {
-      return;
-    }
-    // Opens first (it clears the copy fields), then fills in the suggestion.
-    openListPanel('duplicate');
-    setCopyName(
-      duplicateListName(
-        list.name,
-        lists.lists.map((candidate) => candidate.name),
-        LIST_NAME_MAX_LENGTH,
-      ),
-    );
-  }
-
-  /**
-   * A third, explicit copy-composer submit — not shared with HistoryScreen's own
-   * `submitCopy` or ListsScreen's create-list `submit`, despite the visible overlap.
-   * See this function's own header note below: the three composers' submit logic
-   * differs in what feeds `addItems()` (here: this screen's own loaded `items`,
-   * already in scope from `useListItems`) and what happens after `createList()`
-   * succeeds (`attachLocation()` here is conditional on `list.locationId !== null`
-   * — a source list may have no location attached at all — where HistoryScreen's
-   * own version is unconditional, because a `shop_sessions` row's `location_id` is
-   * never null). A shared component would need most of its behaviour prop-drilled
-   * away to cover both differences, which this codebase already treats as not
-   * worth it — see `mutate()`'s own doc comment above for the established stance
-   * on this class of duplication.
-   */
-  async function submitCopy(sourceItems: ListItemRow[]) {
-    if (copyName.trim().length === 0 || busy || mutatingRef.current) {
-      return;
-    }
-
-    mutatingRef.current = true;
-    try {
-      await runCopy(sourceItems);
-    } finally {
-      setBusy(false);
-      mutatingRef.current = false;
-    }
-  }
-
-  async function runCopy(sourceItems: ListItemRow[]) {
-    setBusy(true);
     setError(null);
-
-    const createOutcome = await createList(
-      client,
-      copyName,
-      copyShared && household ? household.id : null,
-    );
-
-    if (!createOutcome.ok) {
-      setError(createOutcome.message);
-      return;
-    }
-
-    const newListId = createOutcome.value;
-
-    const addOutcome = await addItems(
-      client,
-      newListId,
-      sourceItems.map((item) => ({ name: item.name, quantity: item.quantity })),
-      null,
-    );
-
-    if (!addOutcome.ok) {
-      setError(addOutcome.message);
-      closeListPanel();
-      return;
-    }
-
-    if (list && list.locationId !== null) {
-      const attachOutcome = await attachLocation(client, newListId, list.locationId);
-
-      if (!attachOutcome.ok) {
-        setError(attachOutcome.message);
-        closeListPanel();
-        return;
-      }
-    }
-
-    await onListsChanged();
-    closeListPanel();
-    navigation.navigate('ListDetail', { listId: newListId });
+    closeItemPanels();
+    nameEditor.cancel();
+    setListPanel(null);
+    setOneWayNote(true);
   }
 
   if (lists.status === 'loading') {
@@ -751,6 +663,11 @@ export function ListDetailScreen({
     quantityEditingId !== null ||
     nameEditor.editing;
   const canShare = list.householdId === null && inHousehold;
+  const toggle = scopeToggle({
+    shared: list.householdId !== null,
+    inHousehold,
+    busy,
+  });
   const attachedLocation =
     list.locationId && locationsView.status === 'loaded'
       ? locationsView.locations.find((location) => location.id === list.locationId) ??
@@ -759,6 +676,28 @@ export function ListDetailScreen({
 
   return (
     <Screen edges={NAVIGATOR_EDGES} align="top" scroll pageScroll={pageScroll}>
+      <View style={styles.scope}>
+        {toggle.show ? (
+          <ScopeToggle
+            shared={list.householdId !== null}
+            householdName={household?.name ?? null}
+            disabled={toggle.disabled}
+            onPressShared={() => {
+              if (toggle.sharedAction === 'confirmShare' && canShare) {
+                openListPanel('share');
+              }
+            }}
+            onPressPersonal={() => {
+              if (toggle.personalAction === 'explainOneWay') {
+                toggleOneWayNote();
+              }
+            }}
+          />
+        ) : (
+          <ScopeIcon shared={false} householdName={null} />
+        )}
+      </View>
+
       <ListNameHeading
         name={list.name}
         editing={nameEditor.editing}
@@ -771,83 +710,7 @@ export function ListDetailScreen({
           nameEditor.cancel();
         }}
         busy={busy}
-        trailing={
-          <View style={styles.headerCircles}>
-            {listHeaderActions({
-              canShare,
-              hasItems: items.length > 0,
-              busy,
-            }).map((action) => (
-              <HeaderCircleButton
-                key={action.key}
-                icon={(color) =>
-                  action.key === 'duplicate' ? (
-                    <DuplicateIcon color={color} />
-                  ) : action.key === 'share' ? (
-                    <ShareIcon color={color} />
-                  ) : (
-                    <BinIcon color={color} />
-                  )
-                }
-                accessibilityLabel={action.label}
-                disabled={action.disabled}
-                onPress={() =>
-                  action.key === 'duplicate'
-                    ? beginDuplicate()
-                    : openListPanel(action.key === 'share' ? 'share' : 'remove')
-                }
-              />
-            ))}
-          </View>
-        }
       />
-
-      {listPanel === 'duplicate' ? (
-        <View style={styles.editor}>
-          <Field
-            label="New list name"
-            value={copyName}
-            onChangeText={setCopyName}
-            autoCapitalize="sentences"
-            autoFocus
-            maxLength={LIST_NAME_MAX_LENGTH}
-            editable={!busy}
-            onSubmitEditing={() => void submitCopy(items)}
-            returnKeyType="done"
-          />
-          {household ? (
-            <Row
-              label={`Share with ${household.name}`}
-              leading={
-                <CheckTarget
-                  checked={copyShared}
-                  onToggle={() => setCopyShared(!copyShared)}
-                  accessibilityLabel={`Share with ${household.name}`}
-                  disabled={busy}
-                />
-              }
-            />
-          ) : null}
-          <ConfirmActions
-            confirmLabel="Create list"
-            onConfirm={() => void submitCopy(items)}
-            onCancel={closeListPanel}
-            busy={busy}
-            confirmDisabled={copyName.trim().length === 0}
-          />
-        </View>
-      ) : null}
-
-      {listPanel === 'remove' ? (
-        <Confirm
-          message="Removing this list takes it off your Lists screen for good, along with everything on it. This can’t be undone."
-          confirmLabel={CONFIRM_REMOVE_LIST_LABEL}
-          onConfirm={removeListNow}
-          onCancel={closeListPanel}
-          busy={busy}
-          destructive
-        />
-      ) : null}
 
       {listPanel === 'share' && canShare ? (
         <Confirm
@@ -859,9 +722,7 @@ export function ListDetailScreen({
         />
       ) : null}
 
-      <View style={styles.scope}>
-        <ScopeIcon shared={list.householdId !== null} householdName={household?.name ?? null} />
-      </View>
+      {oneWayNote ? <Banner message={SHARED_IS_ONE_WAY_NOTE} /> : null}
 
       {list.locationId ? (
         <>
@@ -870,49 +731,57 @@ export function ListDetailScreen({
               ? `Shopping at ${attachedLocation.name}`
               : 'Shopping at a store'}
           </Body>
-          <ButtonRow>
-            <PrimaryButton
-              label="Start shopping"
-              onPress={() => {
-                closeListPanel();
-                navigation.navigate('Shopping', { listId });
-              }}
-              disabled={busy}
-            />
-            {listPanel !== 'storeOptions' ? (
-              <SecondaryButton
-                label={STORE_OPTIONS_LABEL}
-                onPress={() => openListPanel('storeOptions')}
-                disabled={busy}
-              />
-            ) : null}
-          </ButtonRow>
-          {listPanel === 'storeOptions' ? (
-            <View style={styles.editor}>
-              <ButtonRow>
-                <SecondaryButton
-                  label="Change store"
+          {listPanel !== 'storeOptions' ? (
+            // Equal-size pair, each slot half the row (the HomeHero pattern).
+            <View style={styles.actionPair}>
+              <View style={styles.actionSlot}>
+                <PrimaryButton
+                  label={START_SHOPPING_LABEL}
+                  fullWidth
                   onPress={() => {
                     closeListPanel();
-                    navigation.navigate('Locations', { attachToListId: listId });
+                    navigation.navigate('Shopping', { listId });
                   }}
                   disabled={busy}
                 />
+              </View>
+              <View style={styles.actionSlot}>
                 <SecondaryButton
-                  label="Remove store"
-                  onPress={removeLocation}
+                  label={STORE_OPTIONS_LABEL}
+                  fullWidth
+                  onPress={() => openListPanel('storeOptions')}
                   disabled={busy}
-                />
-              </ButtonRow>
-              <View style={styles.panelClose}>
-                <HeaderCircleButton
-                  icon={(color) => <CloseIcon color={color} />}
-                  accessibilityLabel={CLOSE_STORE_OPTIONS_LABEL}
-                  onPress={closeListPanel}
                 />
               </View>
             </View>
-          ) : null}
+          ) : (
+            // Start shopping is hidden while the panel is open. Change store, Remove store
+            // and the X share one row, the X at the top right.
+            <View style={styles.storePanel}>
+              <View style={styles.storePanelButtons}>
+                <ButtonRow>
+                  <SecondaryButton
+                    label="Change store"
+                    onPress={() => {
+                      closeListPanel();
+                      navigation.navigate('Locations', { attachToListId: listId });
+                    }}
+                    disabled={busy}
+                  />
+                  <SecondaryButton
+                    label="Remove store"
+                    onPress={removeLocation}
+                    disabled={busy}
+                  />
+                </ButtonRow>
+              </View>
+              <HeaderCircleButton
+                icon={(color) => <CloseIcon color={color} />}
+                accessibilityLabel={CLOSE_STORE_OPTIONS_LABEL}
+                onPress={closeListPanel}
+              />
+            </View>
+          )}
         </>
       ) : (
         <SecondaryButton
@@ -1096,12 +965,22 @@ function createStyles(tokens: Tokens) {
     editor: {
       gap: tokens.space.sm,
     },
-    headerCircles: {
+    actionPair: {
       flexDirection: 'row',
       gap: tokens.space.sm,
     },
-    panelClose: {
-      alignItems: 'flex-end',
+    actionSlot: {
+      flex: 1,
+      minWidth: 0,
+    },
+    storePanel: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: tokens.space.sm,
+    },
+    storePanelButtons: {
+      flex: 1,
+      minWidth: 0,
     },
     addComposer: {
       flexDirection: 'row',
