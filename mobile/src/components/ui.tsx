@@ -1242,8 +1242,9 @@ export function EmptyState({
  * does not appear is worse than none, because the code reads as if it asked.
  *
  * The sentence, then `ConfirmActions`: a right-aligned X (cancel) and tick (confirm) pair
- * (#245). `confirmLabel` is the tick's accessible name ("Remove list"), since the circle
- * carries no text. `destructive` tints the tick for a permanent action.
+ * (#245). `confirmLabel` is the tick's accessible name ("Confirm remove list"), since the circle
+ * carries no text; it differs from the label of the circle that opened the panel ("Remove list"), so
+ * VoiceOver never hears the same name twice. `destructive` tints the tick for a permanent action.
  */
 export function Confirm({
   message,

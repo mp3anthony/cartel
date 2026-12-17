@@ -66,5 +66,12 @@ export function duplicateListName(
 
   const suffix = base === '' ? String(n) : ` ${n}`;
 
-  return base.slice(0, Math.max(0, maxLength - suffix.length)).trimEnd() + suffix;
+  let cut = base.slice(0, Math.max(0, maxLength - suffix.length));
+
+  // The cut is by UTF-16 unit: drop a lone high surrogate so an emoji is never split.
+  if (/[\uD800-\uDBFF]$/.test(cut)) {
+    cut = cut.slice(0, -1);
+  }
+
+  return cut.trimEnd() + suffix;
 }

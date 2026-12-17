@@ -56,6 +56,12 @@ expect('cap: fits', cutSpaced.length <= 60, true);
 const digits30 = '9'.repeat(30);
 expect('30-digit run does not break', typeof duplicateListName(`x ${digits30}`, [], 60), 'string');
 
+// An emoji straddling the cut leaves no lone surrogate.
+const emojiBase = 'x'.repeat(57) + '😀😀';
+const emojiCut = duplicateListName(emojiBase, [emojiBase], 60);
+expect('cap: no lone surrogate', /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(emojiCut), false);
+expect('cap: emoji fits', emojiCut.length <= 60, true);
+
 expect('label', DUPLICATE_LIST_LABEL, 'Duplicate list');
 
 if (failures.length > 0) {

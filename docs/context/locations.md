@@ -40,7 +40,7 @@ Retired by #107 with user-created stores.
 _Avoid_: Dedupe, duplicate warning
 
 **Attach**:
-Linking a list to a store (the list detail "Attach a store" / "Change store" / "Remove store" controls). Any household member may do so. Detaching is attaching nothing.
+Linking a list to a store (the list detail "Attach a store" control, and "Change store" / "Remove store" inside the "Store options" panel; built in draft PR #258 (#245 slice 3b), not on `main`). Any household member may do so. Detaching is attaching nothing.
 _Avoid_: Assign, link, select
 
 ### Item locations

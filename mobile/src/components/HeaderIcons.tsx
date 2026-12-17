@@ -75,3 +75,28 @@ export function TickIcon({ color }: { color: string }) {
 export function PlusIcon({ color }: { color: string }) {
   return <HeaderGlyph color={color} d="M12 5.5v13M5.5 12h13" />;
 }
+
+/** Two overlapping squares for the list header's Duplicate circle (#245 slice 3b). */
+export function DuplicateIcon({ color }: { color: string }) {
+  return (
+    <HeaderGlyph
+      color={color}
+      d="M8 8V5.5A1.5 1.5 0 0 1 9.5 4h9A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H16M5.5 8h9A1.5 1.5 0 0 1 16 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 18.5v-9A1.5 1.5 0 0 1 5.5 8z"
+    />
+  );
+}
+
+/** The bin for the list header's Remove list circle (#245 slice 3b). */
+export function BinIcon({ color }: { color: string }) {
+  return (
+    <HeaderGlyph
+      color={color}
+      d="M4 7h16M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M6.5 7l1 12a1.5 1.5 0 0 0 1.5 1.4h6a1.5 1.5 0 0 0 1.5-1.4l1-12M10 11v5.5M14 11v5.5"
+    />
+  );
+}
+
+/** A house with a plus (the shared marker of `ScopeIcon`) for the Share with household circle (#245 slice 3b). The iOS share glyph is rejected: it means send to another app. */
+export function ShareIcon({ color }: { color: string }) {
+  return <HeaderGlyph color={color} d="M3 11.5L12 4l9 7.5M5.5 10v10h13V10M12 12.5v5M9.5 15h5" />;
+}

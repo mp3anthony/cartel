@@ -14,7 +14,7 @@ import { InlineRowEditor } from './ui';
  *
  * Not editing: a header-role wrapper around a button Pressable labelled "Rename list
  * {name}" (the tap target is at least 44pt tall; a long name wraps in full). `trailing`
- * is a slot after the name for slice 3b's duplicate, share and bin circles; it is hidden
+ * is a slot after the name for the duplicate, share and bin circles (slice 3b); the row is top-aligned so a long wrapped name keeps the circles beside its first lines. It is hidden
  * while editing, when the editor takes the whole row. The editor sits in a plain View so
  * its `flex: 1` root does not collapse in the scroll column.
  *
@@ -83,7 +83,7 @@ function createStyles(tokens: Tokens) {
   return StyleSheet.create({
     row: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       gap: tokens.space.sm,
     },
     nameArea: {
