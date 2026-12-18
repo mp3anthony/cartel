@@ -1159,11 +1159,12 @@ export function QuantityControl({
 
 /**
  * The line a `CompactItemRow` shows (via its `editor` slot) while its quantity is being
- * changed (#111): the item name (muted, one line), "−", the number, "+", and Done. Same
- * row-becomes-editor pattern as `InlineRowEditor` and `RowConfirm`, one row tall, no
- * field and no keyboard. "−" at 2 goes to 1 and the editor stays open; only Done closes
- * it. "−" is disabled at 1 and "+" at `max`. The steppers are never busy-disabled: each
- * tap is its own relative write and none may be dropped (see `useQuantityStepper`).
+ * changed (#111): the item name (muted, one line), "−", the number, "+", and the tick
+ * (Done). Same row-becomes-editor pattern as `InlineRowEditor` and `RowConfirm`, one row
+ * tall, no field and no keyboard. "−" at 2 goes to 1 and the editor stays open; only Done
+ * closes it. "−" is disabled at 1 and "+" at `max`. The steppers are never
+ * busy-disabled: each tap is its own relative write and none may be dropped (see
+ * `useQuantityStepper`).
  */
 export function QuantityEditor({
   name,
@@ -1185,7 +1186,6 @@ export function QuantityEditor({
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
-  const reduceMotion = useReduceMotion();
 
   return (
     <View style={styles.quantityEditor}>
@@ -1207,28 +1207,7 @@ export function QuantityEditor({
         onPress={onIncrement}
         disabled={disabled || quantity >= max}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Done"
-        onPress={onDone}
-        style={({ pressed }) => [
-          styles.rowConfirmButton,
-          pressed && styles.accentFilledSurface,
-          pressScaleFill(pressed, reduceMotion),
-        ]}
-      >
-        {({ pressed }) => (
-          <Text
-            style={[
-              styles.rowConfirmAction,
-              pressed && styles.accentFilledLabel,
-              pressFill(pressed, reduceMotion),
-            ]}
-          >
-            Done
-          </Text>
-        )}
-      </Pressable>
+      <TickCircle accessibilityLabel="Done" onPress={onDone} />
     </View>
   );
 }
@@ -2120,19 +2099,6 @@ function createStyles(tokens: Tokens) {
       fontSize: tokens.fontSize.caption,
       lineHeight: tokens.fontSize.caption * 1.5,
       color: tokens.color.textSecondary,
-    },
-    rowConfirmButton: {
-      minHeight: tokens.minTouchTarget,
-      minWidth: tokens.minTouchTarget,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: tokens.space.sm,
-      borderRadius: tokens.radius.pill,
-    },
-    rowConfirmAction: {
-      fontSize: tokens.fontSize.body,
-      fontWeight: '600',
-      color: tokens.color.accent,
     },
     // QuantityControl chip (#111): the Pressable is the 44pt box, the chip is drawn smaller.
     quantityChipTarget: {

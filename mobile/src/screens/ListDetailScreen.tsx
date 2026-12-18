@@ -110,7 +110,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ListDetail'> & {
  * editor stays open with the draft (#106).
  *
  * Issue #111: each row carries a `QuantityControl` (a "+" at 1, a "×N" chip above it)
- * through the row's `stepper` slot; the chip opens `QuantityEditor` ("− N + Done") in the
+ * through the row's `stepper` slot; the chip opens `QuantityEditor` ("− N + tick") in the
  * row's `editor` slot. `quantityEditingId` is one more single slot, mutually exclusive
  * with `editingId` and `confirmingRemoveId`, and it turns dragging off like they do.
  * Quantity writes go through `useQuantityStepper`, deliberately not `mutate()`: that
@@ -168,7 +168,7 @@ export function ListDetailScreen({
   const [bumpNote, setBumpNote] = useState<{ id: number; text: string } | null>(null);
   // Quantity writes are their own optimistic, never-dropped path, not `mutate()` (#111).
   const { quantityOf, step } = useQuantityStepper({ client, view, refresh, setError });
-  // The one row showing the quantity editor ("− N + Done"); mutually exclusive with
+  // The one row showing the quantity editor ("− N + tick"); mutually exclusive with
   // `editingId` and `confirmingRemoveId`.
   const [quantityEditingId, setQuantityEditingId] = useState<string | null>(null);
   // `busy` is React state, batched: several keydown-triggered `add()` calls fired in
