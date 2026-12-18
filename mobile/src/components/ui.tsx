@@ -868,10 +868,10 @@ export function TickCircle({
  * checkbox circle that ticks, and the name, which opens rename. Either way the pill, pin
  * and "×" are *siblings*, never nested inside a tick target — `CheckTarget`'s own doc
  * comment names the two-touchables-react-to-one-tap anti-pattern this avoids. The pill is
- * display only. It ellipsis-truncates at 40% of the row so a long section name can't
- * crowd out the item name, and it is right-aligned so pills of different widths still
- * end at the same edge and aisle changes read as a column. Neutral on purpose: `accent`
- * stays reserved for actions.
+ * display only. It is capped at 40% of the row and wraps to two lines (ellipsis only past
+ * that) so a long section name can't crowd out the item name, and it is right-aligned so
+ * pills of different widths still end at the same edge and aisle changes read as a column.
+ * Neutral on purpose: `accent` stays reserved for actions.
  *
  * `editor` replaces the whole line while a row is being edited (see `InlineRowEditor`)
  * so the row *becomes* the editor rather than growing a stacked form beneath it.
@@ -1024,7 +1024,7 @@ export function CompactItemRow({
 
           {pill ? (
             <View style={[styles.compactPill, stepper ? styles.compactPillWithStepper : null]}>
-              <Text numberOfLines={1} ellipsizeMode="tail" style={styles.compactPillLabel}>
+              <Text numberOfLines={2} ellipsizeMode="tail" style={styles.compactPillLabel}>
                 {pill}
               </Text>
             </View>
@@ -1438,10 +1438,10 @@ export function Confirm({
  * around a 36pt circle with a full accessible name. "Cancel" is fixed copy: the one word a
  * reader never has to read twice. `destructive` gives the tick the negative ring and glyph;
  * the X stays neutral. `extraAction` is a third choice an icon cannot carry (Finish
- * shopping's "Continue at another store"): a neutral pill on its own right-aligned line
- * above the pair. No `alignSelf` or margins, so the parent decides where it sits.
- * `confirmDisabled` blocks only the tick; `keepFocus` is for a pair beside a keep-typing
- * field (see `PrimaryButton`).
+ * shopping's "Continue at another store"): a neutral pill on the same right-aligned row,
+ * before the pair; its label wraps rather than pushing the pair down. No `alignSelf` or
+ * margins, so the parent decides where it sits. `confirmDisabled` blocks only the tick;
+ * `keepFocus` is for a pair beside a keep-typing field (see `PrimaryButton`).
  */
 export function ConfirmActions({
   confirmLabel,
@@ -1466,7 +1466,7 @@ export function ConfirmActions({
   const styles = useMemo(() => createStyles(tokens), [tokens]);
 
   return (
-    <View style={styles.confirmActions}>
+    <View style={extraAction ? styles.confirmActionsRow : null}>
       {extraAction ? (
         <View style={styles.confirmActionsExtra}>
           <SecondaryButton
@@ -1476,7 +1476,7 @@ export function ConfirmActions({
           />
         </View>
       ) : null}
-      <View style={styles.confirmActionsPair}>
+      <View style={[styles.confirmActionsPair, extraAction ? styles.confirmActionsPairFixed : null]}>
         <HeaderCircleButton
           icon={(color) => <CloseIcon color={color} />}
           accessibilityLabel="Cancel"
@@ -2163,6 +2163,7 @@ function createStyles(tokens: Tokens) {
     compactPillLabel: {
       fontSize: tokens.fontSize.caption,
       color: tokens.color.textSecondary,
+      textAlign: 'center',
     },
     pendingLine: {
       flexDirection: 'row',
@@ -2207,12 +2208,20 @@ function createStyles(tokens: Tokens) {
       paddingVertical: tokens.space.xl,
       gap: tokens.space.md,
     },
-    // ConfirmActions (#245): the optional extra pill line, then the X and tick pair.
-    confirmActions: {
+    // ConfirmActions (#245): with an extra pill, pill and X/tick pair share one right-aligned
+    // row; the pill shrinks (its label wraps) and the pair never does.
+    confirmActionsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
       gap: tokens.space.sm,
     },
     confirmActionsExtra: {
-      alignItems: 'flex-end',
+      flexShrink: 1,
+      minWidth: 0,
+    },
+    confirmActionsPairFixed: {
+      flexShrink: 0,
     },
     confirmActionsPair: {
       flexDirection: 'row',
