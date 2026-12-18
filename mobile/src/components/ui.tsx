@@ -18,9 +18,11 @@ import { useBottomNavReserved } from '../navigation/bottomNavReserve';
 import { useTheme } from '../theme/ThemeProvider';
 import { pressFill, pressScale, pressScaleFill, useReduceMotion } from '../theme/motion';
 import { scrimColor, type Tokens } from '../theme/tokens';
+import { chipTone, expandableA11y } from '../lib/controlParts';
 import { acceptLocationLabel } from '../lib/itemLocationPicker';
 import { CloseIcon, PlusIcon, TickIcon } from './HeaderIcons';
 import { EditIcon, PinIcon } from './RowIcons';
+import { ChevronIcon } from './ScopeIcon';
 
 /**
  * The shared surface every screen sits on. Centralising it is what keeps the ground
@@ -289,6 +291,86 @@ export function SecondaryButton({
 }
 
 /**
+ * The one chip (#245 slice 4b): the Item location picker's chips and the History filter chip.
+ * Same split as the buttons: the outer Pressable is the 44pt hit box (`minHeight`, never a
+ * fixed height, so a long label wraps instead of clipping) and scales; the inner View is the
+ * drawn pill (36pt minimum). Colours come from `chipTone`: rest is surface with a border ring,
+ * `selected` is the accent wash and accent ring, pressed is the accent fill. A selected chip
+ * must also carry a glyph (`leading` check) so state is never colour alone.
+ *
+ * `leading` and `trailing` are render props taking the glyph colour, so the glyph recolours
+ * when the pill fills on press. `expanded` is only for a chip that folds something open (the
+ * picker's Aisle chip); leave it out otherwise. `keepFocus` is deliberately not offered:
+ * no chip sits beside a "keep typing" field.
+ */
+export function Chip({
+  label,
+  onPress,
+  selected = false,
+  disabled = false,
+  expanded,
+  accessibilityLabel,
+  leading,
+  trailing,
+}: {
+  label: string;
+  onPress: () => void;
+  selected?: boolean;
+  disabled?: boolean;
+  expanded?: boolean;
+  accessibilityLabel?: string;
+  leading?: (color: string) => ReactNode;
+  trailing?: (color: string) => ReactNode;
+}) {
+  const tokens = useTheme();
+  const styles = useMemo(() => createStyles(tokens), [tokens]);
+  const reduceMotion = useReduceMotion();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      {...expandableA11y(expanded, disabled)}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chipTarget,
+        pressScale(pressed, reduceMotion),
+        disabled && styles.buttonInactive,
+      ]}
+    >
+      {({ pressed }) => {
+        const tone = chipTone({ selected, pressed });
+        return (
+          <View
+            style={[
+              styles.chip,
+              {
+                backgroundColor: tokens.color[tone.background],
+                borderColor: tokens.color[tone.border],
+              },
+              pressFill(pressed, reduceMotion),
+            ]}
+          >
+            {leading ? leading(tokens.color[tone.glyph]) : null}
+            <Text
+              style={[
+                styles.chipLabel,
+                { color: tokens.color[tone.label] },
+                pressFill(pressed, reduceMotion),
+              ]}
+            >
+              {label}
+            </Text>
+            {trailing ? trailing(tokens.color[tone.glyph]) : null}
+          </View>
+        );
+      }}
+    </Pressable>
+  );
+}
+
+/**
  * `required` only ever adds a visible marker to the label — it never validates
  * anything itself. Every caller already has its own `canSubmit`-style check
  * for what's actually mandatory; this prop just has to agree with that check,
@@ -448,6 +530,54 @@ export function ListSummaryRow({
         </View>
       </Pressable>
       {actions}
+    </View>
+  );
+}
+
+/**
+ * The one folding header (#245 slice 4b): Lists Shared and Personal, History "Not bought"
+ * and the Store catalog's groups. The heading element wraps the button so heading navigation
+ * still finds it (`heading={false}` opts out where the header sits inside a pop-up). The
+ * title is one line, an optional `marker` (the catalog's pending-correction dot) follows it,
+ * then the count and the chevron. `accessibilityLabel` is the spoken name when the visible
+ * text is not enough. Pressed is opacity only, as on every row (#156).
+ */
+export function DisclosureRow({
+  title,
+  count,
+  expanded,
+  onPress,
+  accessibilityLabel,
+  marker,
+  heading = true,
+}: {
+  title: string;
+  count: number;
+  expanded: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  marker?: ReactNode;
+  heading?: boolean;
+}) {
+  const tokens = useTheme();
+  const styles = useMemo(() => createStyles(tokens), [tokens]);
+
+  return (
+    <View accessibilityRole={heading ? 'header' : undefined}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        {...expandableA11y(expanded, false)}
+        onPress={onPress}
+        style={({ pressed }) => [styles.disclosure, pressed && styles.disclosurePressed]}
+      >
+        <Text numberOfLines={1} style={styles.disclosureTitle}>
+          {title}
+        </Text>
+        {marker}
+        <Text style={styles.disclosureCount}>{count}</Text>
+        <ChevronIcon expanded={expanded} />
+      </Pressable>
     </View>
   );
 }
@@ -1626,6 +1756,48 @@ function createStyles(tokens: Tokens) {
       padding: tokens.space.lg,
       gap: tokens.space.sm,
       ...tokens.elevation.card,
+    },
+    chipTarget: {
+      flexShrink: 1,
+      minWidth: 0,
+      minHeight: tokens.minTouchTarget,
+      justifyContent: 'center',
+      borderRadius: tokens.radius.pill,
+    },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: tokens.space.xs,
+      minHeight: tokens.control.pillHeight,
+      paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.xs,
+      borderRadius: tokens.radius.pill,
+      borderWidth: 1,
+    },
+    chipLabel: {
+      flexShrink: 1,
+      fontSize: tokens.fontSize.control,
+      fontWeight: '600',
+    },
+    disclosure: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: tokens.space.sm,
+      minHeight: tokens.minTouchTarget,
+    },
+    disclosurePressed: {
+      opacity: 0.7,
+    },
+    disclosureTitle: {
+      flex: 1,
+      fontSize: tokens.fontSize.body,
+      fontWeight: '600',
+      color: tokens.color.textPrimary,
+    },
+    disclosureCount: {
+      fontSize: tokens.fontSize.body,
+      color: tokens.color.textSecondary,
+      fontVariant: ['tabular-nums'],
     },
     // The outer Pressable is the 44pt hit box; the pill inside is drawn 36pt (#245 slice 3c).
     buttonTarget: {

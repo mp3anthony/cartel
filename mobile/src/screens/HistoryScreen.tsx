@@ -4,13 +4,15 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { CloseIcon } from '../components/HeaderIcons';
-import { ChevronIcon, ChevronRightIcon } from '../components/ScopeIcon';
+import { ChevronRightIcon } from '../components/ScopeIcon';
 import { GraphPopup } from '../components/GraphPopup';
 import { StoreBadge } from '../components/StoreBadge';
 import {
+  Chip,
   Confirm,
   ConfirmActions,
   CheckTarget,
+  DisclosureRow,
   EmptyState,
   ErrorNote,
   Field,
@@ -39,7 +41,6 @@ import {
   type ShopSessionRow,
 } from '../lib/shopSessions';
 import type { RootStackParamList } from '../navigation/types';
-import { pressFill, pressScale, useReduceMotion } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
 
@@ -66,7 +67,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'History'> & {
  * name" line and a chevron. A row opens a pop-up (`GraphPopup`, the Home graph pop-up
  * pattern) with the Store, "date · list name" and the "N items located" line pinned, a
  * scrolling body of what was bought (`checkedItemNames`, in the order it was ticked) and a
- * collapsed "Not bought (n)" group (`notBoughtItems()`), and a pinned footer with the entry's
+ * collapsed "Not bought" group (its count on the right) (`notBoughtItems()`), and a pinned footer with the entry's
  * actions, "Reuse list" and "Delete" side by side. The "New list name" composer opens in the
  * scrolling body (a footer composer could overflow a short viewport or the iOS keyboard); the
  * delete Confirm takes the footer. "Clear all history" stays at the top. The list name is
@@ -558,17 +559,14 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
 
           {notBought.length > 0 ? (
             <View style={styles.itemList}>
-              <Pressable
-                accessibilityRole="button"
+              <DisclosureRow
+                title="Not bought"
+                count={notBought.length}
+                expanded={notBoughtOpen}
                 accessibilityLabel={`Not bought, ${notBought.length}`}
-                aria-expanded={notBoughtOpen}
-                accessibilityState={{ expanded: notBoughtOpen }}
+                heading={false}
                 onPress={() => setNotBoughtOpen(!notBoughtOpen)}
-                style={({ pressed }) => [styles.notBoughtHeader, pressed && styles.headerPressed]}
-              >
-                <Text style={styles.notBoughtLabel}>{`Not bought (${notBought.length})`}</Text>
-                <ChevronIcon expanded={notBoughtOpen} />
-              </Pressable>
+              />
               {notBoughtOpen
                 ? notBought.map(({ name, quantity }, index) => (
                     <Text key={`${name}-${index}`} style={styles.notBoughtLine}>
@@ -620,8 +618,8 @@ function ShopHistoryRow({
 
 /**
  * The active History filter and its way out, as one chip: "Week of 6 Oct · Clear" with a
- * close glyph. Same structure as the Item location picker's chip (a 44pt hit box around a
- * 36pt pill), but the pill wraps its text rather than keeping one line.
+ * close glyph. The shared `Chip`, selected (accent wash); it wraps a long label rather than
+ * keeping one line, and `chipRow` stops it stretching.
  */
 function FilterChip({
   filter,
@@ -634,32 +632,17 @@ function FilterChip({
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
-  const reduceMotion = useReduceMotion();
   const { text, accessibilityLabel } = filterLabel(filter, nameFor);
 
   return (
     <View style={styles.chipRow}>
-      <Pressable
-        accessibilityRole="button"
+      <Chip
+        label={`${text} · Clear`}
         accessibilityLabel={accessibilityLabel}
+        selected
         onPress={onClear}
-        style={({ pressed }) => [styles.chipTarget, pressScale(pressed, reduceMotion)]}
-      >
-        {({ pressed }) => (
-          <View style={[styles.chip, pressed && styles.chipPressed, pressFill(pressed, reduceMotion)]}>
-            <Text
-              style={[
-                styles.chipLabel,
-                pressed && styles.chipLabelPressed,
-                pressFill(pressed, reduceMotion),
-              ]}
-            >
-              {`${text} · Clear`}
-            </Text>
-            <CloseIcon color={pressed ? tokens.color.accentContrast : tokens.color.accent} />
-          </View>
-        )}
-      </Pressable>
+        trailing={(color) => <CloseIcon color={color} />}
+      />
     </View>
   );
 }
@@ -690,9 +673,6 @@ function createStyles(tokens: Tokens) {
       fontWeight: '600',
       color: tokens.color.textPrimary,
     },
-    headerPressed: {
-      opacity: 0.7,
-    },
     secondary: {
       fontSize: tokens.fontSize.caption,
       color: tokens.color.textSecondary,
@@ -721,18 +701,6 @@ function createStyles(tokens: Tokens) {
       color: tokens.color.textPrimary,
       fontSize: tokens.fontSize.body,
     },
-    notBoughtHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: tokens.space.md,
-      minHeight: tokens.minTouchTarget,
-    },
-    notBoughtLabel: {
-      fontSize: tokens.fontSize.body,
-      fontWeight: '600',
-      color: tokens.color.textSecondary,
-    },
     notBoughtLine: {
       color: tokens.color.textSecondary,
       fontSize: tokens.fontSize.body,
@@ -742,36 +710,6 @@ function createStyles(tokens: Tokens) {
     },
     chipRow: {
       flexDirection: 'row',
-    },
-    chipTarget: {
-      flexShrink: 1,
-      minHeight: tokens.minTouchTarget,
-      justifyContent: 'center',
-      borderRadius: tokens.radius.pill,
-    },
-    chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: tokens.space.xs,
-      minHeight: tokens.control.pillHeight,
-      paddingHorizontal: tokens.space.md,
-      paddingVertical: tokens.space.xs,
-      borderRadius: tokens.radius.pill,
-      borderWidth: 1,
-      borderColor: tokens.color.accent,
-      backgroundColor: tokens.color.accentWash,
-    },
-    chipPressed: {
-      backgroundColor: tokens.color.accent,
-    },
-    chipLabel: {
-      flexShrink: 1,
-      fontSize: tokens.fontSize.control,
-      fontWeight: '600',
-      color: tokens.color.textPrimary,
-    },
-    chipLabelPressed: {
-      color: tokens.color.accentContrast,
     },
   });
 }

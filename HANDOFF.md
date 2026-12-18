@@ -1,10 +1,10 @@
 # HANDOFF
 > Where we left off: current state and carry-over only. Rewritten at every wrap-up.
-## Current state (2026-12-17, session 79)
-- #245 (button cleanup and UI consistency) is being built on the epic branch `feat/245-slice-1-circle-family`; draft PR #258. Slices 1, 1b, 2 and 3a are built, reviewed and checked on Ant's iPhone (passed). Slice 3b was built (ade109f) and checked; it asked for changes, which became slice 3c.
-- **Slice 3c is built, independently reviewed (approve after one fix: a stale error after Cancel on a Lists row) and its docs checked against the code; pushed to draft PR #258. NOT yet checked on Ant's iPhone.** Scope: house/person scope toggle (one-way, tick and X before sharing), Duplicate and Bin circles on Lists rows, collapsible Shared and Personal sections, equal Start shopping and Store options pair, Store options row with X top right, smaller pills app-wide (36 drawn, 44 hit, label 15, Finish shopping included). Plan and decisions: #245 body. Docs updated (`lists.md`, `brand.md`, `conventions.md`, `02-DESIGN-REFERENCE.html`).
+## Current state (2026-12-18, session 80)
+- #245 (button cleanup and UI consistency) is being built on the epic branch `feat/245-slice-1-circle-family`; draft PR #258. Slices 1, 1b, 2, 3a and 3c are built, reviewed and checked on Ant's iPhone (passed; 3b asked for changes, which became 3c).
+- **Slice 4b is built, independently reviewed (approve, nits only), docs updated; pushed to draft PR #258. NOT yet checked on Ant's iPhone.** Shared `Chip` and `DisclosureRow` in `ui.tsx` replace the picker and History chips and the Lists, History "Not bought" and Store catalog folding headers. TextLink deliberately not built (one caller; rejected alternative recorded in `docs/conventions.md`). Visible changes: Lists section count on the right at body size, folding headers dim on press and now announce expanded or collapsed, "Not bought" shows its count on the right. Plan and iPhone checklist: #245 body, "Slice 4b reviewed plan". Ant keeps VoiceOver in the checklist but may skip testing it.
 - Version still 0.0.76 (bump once, at the end of the epic PR). `main` stays at 0.0.76; production holds real user data.
-- Nits carried: `ListNameHeading` `trailing` prop is now unused (kept, Shopping Mode shares the component); ScopeToggle segments abut so the middle border may look doubled; VoiceOver does not announce an open panel; errors may be off-screen (#259); no "Confirm remove {name}" tick label on Lists rows.
+- Nits carried: unevenly wrapped doc comment at `HistoryScreen.tsx` ~70; `DisclosureRow` title truncates at one line; `ListNameHeading` `trailing` prop is unused (kept, Shopping Mode shares the component); ScopeToggle segments abut so the middle border may look doubled; VoiceOver does not announce an open panel; errors may be off-screen (#259); no "Confirm remove {name}" tick label on Lists rows.
 - Decided: red tick for permanent actions only; #259 stays separate; list names stay non-unique; "Personal" not "Private".
 - Still stubs pending a grill: #253 (end of shop: archive the list and ask whether to keep it), #254 (Home complete-shop option, after #253), #255 (non-button UI consistency), #259 (panels that open inline do not scroll into view).
 ## Carry-over
@@ -20,8 +20,8 @@
 - Test data on the shared Supabase project, anonymous and inert: lists "ZZ test 102" (59344e62-4855-4942-acda-d3d45f8fe244) and "ZZ test 111" (5a348252-1488-4cf2-9d02-a904ba20546a). Clean up by id only, never a blanket wipe.
 - Ant mentioned an unlogged lag issue; he will log it himself.
 ## Next
-1. Ant checks slice 3c on his iPhone (PR #258 preview; checklist in the #245 body, "Ant's iPhone checks" under the 3c plan) and raises any problems.
-2. Then plan and build 4b, 4a (Planner, Code Writer, separate Code Reviewer each), then one version bump and merge on Ant's go, after his iPhone sign-off.
+1. Ant checks slice 4b on his iPhone (PR #258 preview; checklist in the #245 body under the 4b plan) and raises any problems.
+2. Then plan and build 4a (Report issue button, Stores screen tidy, Save/Cancel check; Planner, Code Writer, separate Code Reviewer), then one version bump and merge on Ant's go, after his iPhone sign-off.
 3. `migration_106` drop and the Shopping Mode tag check, only on Ant's go.
 - Not ready without a grill: #151, #253, #254, #255, #259.
 ## Where things live

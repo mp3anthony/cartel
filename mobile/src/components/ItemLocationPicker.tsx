@@ -15,11 +15,11 @@ import {
   MAX_AISLE,
   parseLayoutLabel,
 } from '../lib/layoutOrder';
-import { pressFill, pressScale, useReduceMotion } from '../theme/motion';
+import { pressScale, useReduceMotion } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
 import { CheckIcon } from './RowIcons';
-import { ConfirmActions, IconButton } from './ui';
+import { Chip, ConfirmActions, IconButton } from './ui';
 
 const parse = (label: string | null) => parseLayoutLabel(label, foldItemName);
 
@@ -210,9 +210,8 @@ export function ItemLocationPicker({
 }
 
 /**
- * One pill. The Pressable is the 44pt hit box and scales; the 36pt pill inside carries the
- * fill (rest: surface, current: accent wash and accent border plus a check, pressed:
- * accent). `expanded` is set only on the Aisles chip, which opens the number control.
+ * One picker chip: the shared `Chip`, with a check when it is the current one (never colour
+ * alone). `expanded` is set only on the Aisles chip, which opens the number control.
  */
 function PickerChip({
   label,
@@ -227,46 +226,16 @@ function PickerChip({
   disabled: boolean;
   onPress: () => void;
 }) {
-  const tokens = useTheme();
-  const styles = useMemo(() => createStyles(tokens), [tokens]);
-  const reduceMotion = useReduceMotion();
-
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Chip
+      label={label}
       accessibilityLabel={current ? `${label}, current` : label}
-      accessibilityState={expanded === undefined ? { disabled } : { disabled, expanded }}
-      {...(expanded === undefined ? null : { 'aria-expanded': expanded })}
+      selected={current}
+      expanded={expanded}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.chipTarget,
-        pressScale(pressed, reduceMotion),
-        disabled && styles.inactive,
-      ]}
-    >
-      {({ pressed }) => (
-        <View
-          style={[
-            styles.chip,
-            current && styles.chipCurrent,
-            pressed && styles.chipPressed,
-            pressFill(pressed, reduceMotion),
-          ]}
-        >
-          {current ? <CheckIcon color={pressed ? tokens.color.accentContrast : tokens.color.accent} /> : null}
-          <Text
-            style={[
-              styles.chipLabel,
-              pressed && styles.chipLabelPressed,
-              pressFill(pressed, reduceMotion),
-            ]}
-          >
-            {label}
-          </Text>
-        </View>
-      )}
-    </Pressable>
+      leading={current ? (color) => <CheckIcon color={color} /> : undefined}
+    />
   );
 }
 
@@ -289,38 +258,6 @@ function createStyles(tokens: Tokens) {
       flexWrap: 'wrap',
       columnGap: tokens.space.sm,
       rowGap: 0,
-    },
-    chipTarget: {
-      minHeight: tokens.minTouchTarget,
-      justifyContent: 'center',
-      borderRadius: tokens.radius.pill,
-    },
-    chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: tokens.space.xs,
-      minHeight: tokens.control.pillHeight,
-      paddingHorizontal: tokens.space.md,
-      borderRadius: tokens.radius.pill,
-      borderWidth: 1,
-      borderColor: tokens.color.border,
-      backgroundColor: tokens.color.surface,
-    },
-    chipCurrent: {
-      backgroundColor: tokens.color.accentWash,
-      borderColor: tokens.color.accent,
-    },
-    chipPressed: {
-      backgroundColor: tokens.color.accent,
-      borderColor: tokens.color.accent,
-    },
-    chipLabel: {
-      fontSize: tokens.fontSize.control,
-      fontWeight: '600',
-      color: tokens.color.textPrimary,
-    },
-    chipLabelPressed: {
-      color: tokens.color.accentContrast,
     },
     inactive: {
       opacity: 0.5,

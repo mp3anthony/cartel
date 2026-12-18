@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -8,6 +8,7 @@ import {
   CheckTarget,
   Confirm,
   ConfirmActions,
+  DisclosureRow,
   EmptyState,
   ErrorNote,
   Field,
@@ -20,7 +21,6 @@ import {
   SecondaryButton,
 } from '../components/ui';
 import { BinIcon, DuplicateIcon } from '../components/HeaderIcons';
-import { ChevronIcon } from '../components/ScopeIcon';
 import { useLocations } from '../hooks/useLocations';
 import type { ListsView } from '../hooks/useLists';
 import type { Household } from '../lib/household';
@@ -380,17 +380,13 @@ export function ListsScreen({
 
     return (
       <View key={kind} style={styles.section}>
-        <Pressable
-          accessibilityRole="button"
+        <DisclosureRow
+          title={SECTION_TITLES[kind]}
+          count={groupLists.length}
+          expanded={expanded}
           accessibilityLabel={sectionHeaderLabel(kind, groupLists.length)}
-          accessibilityState={{ expanded }}
           onPress={() => toggleSection(kind, groupLists)}
-          style={styles.sectionHeader}
-        >
-          <Text style={styles.sectionTitle}>{SECTION_TITLES[kind]}</Text>
-          <Text style={styles.sectionCount}>{groupLists.length}</Text>
-          <ChevronIcon expanded={expanded} />
-        </Pressable>
+        />
         {expanded
           ? groupLists.length === 0
             ? <Body>{sectionEmptyText(kind, inHousehold)}</Body>
@@ -531,22 +527,6 @@ function createStyles(tokens: Tokens) {
     },
     section: {
       gap: tokens.space.sm,
-    },
-    sectionHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: tokens.space.sm,
-      minHeight: tokens.minTouchTarget,
-    },
-    sectionTitle: {
-      fontSize: tokens.fontSize.body,
-      fontWeight: '600',
-      color: tokens.color.textPrimary,
-    },
-    sectionCount: {
-      flex: 1,
-      fontSize: tokens.fontSize.caption,
-      color: tokens.color.textSecondary,
     },
     listBlock: {
       gap: tokens.space.sm,
