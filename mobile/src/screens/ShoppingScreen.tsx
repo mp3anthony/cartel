@@ -1184,7 +1184,8 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
             busy={finishingShopping}
             confirmDisabled={inFlightTotal > 0}
             extraAction={{
-              label: 'Continue at another store',
+              label: 'Another store',
+              accessibilityLabel: 'Continue at another store',
               onPress: () => void finishThisShop('continue'),
               disabled: inFlightTotal > 0,
             }}

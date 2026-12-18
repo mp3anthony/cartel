@@ -236,17 +236,26 @@ export function ButtonRow({ children }: { children: ReactNode }) {
   return <View style={styles.buttonRow}>{children}</View>;
 }
 
+/** Row pill text: a long department name shortens for display only; the data keeps the full name. */
+const PILL_DISPLAY: Record<string, string> = { 'Health & Beauty': 'Health' };
+function pillDisplay(pill: string): string {
+  return PILL_DISPLAY[pill] ?? pill;
+}
+
 export function SecondaryButton({
   label,
   onPress,
   disabled = false,
   fullWidth = false,
+  accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   /** Stretch to the parent's width instead of hugging the label. See `PrimaryButton`. */
   fullWidth?: boolean;
+  /** A fuller accessible name when the visible label is short. See `PrimaryButton`. */
+  accessibilityLabel?: string;
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
@@ -255,6 +264,7 @@ export function SecondaryButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -868,9 +878,11 @@ export function TickCircle({
  * checkbox circle that ticks, and the name, which opens rename. Either way the pill, pin
  * and "×" are *siblings*, never nested inside a tick target — `CheckTarget`'s own doc
  * comment names the two-touchables-react-to-one-tap anti-pattern this avoids. The pill is
- * display only. It is capped at 40% of the row and wraps to two lines (ellipsis only past
- * that) so a long section name can't crowd out the item name, and it is right-aligned so
- * pills of different widths still end at the same edge and aisle changes read as a column.
+ * display only. It is one line (ellipsis past the cap) and capped at 40% of the row, or about
+ * a quarter beside a stepper, so a long section name can't crowd out the item name and every
+ * row keeps one height. "Health & Beauty" shows as "Health" (`pillDisplay`, display only).
+ * It is right-aligned so pills of different widths still end at the same edge and aisle
+ * changes read as a column.
  * Neutral on purpose: `accent` stays reserved for actions.
  *
  * `editor` replaces the whole line while a row is being edited (see `InlineRowEditor`)
@@ -1014,8 +1026,13 @@ export function CompactItemRow({
                 {checked ? <Text style={styles.checkGlyph}>✓</Text> : null}
               </View>
               <Text
-                numberOfLines={2}
-                style={[styles.compactName, checked && styles.checkRowLabelChecked]}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[
+                  styles.compactName,
+                  styles.compactNameShopping,
+                  checked && styles.checkRowLabelChecked,
+                ]}
               >
                 {name}
               </Text>
@@ -1024,8 +1041,8 @@ export function CompactItemRow({
 
           {pill ? (
             <View style={[styles.compactPill, stepper ? styles.compactPillWithStepper : null]}>
-              <Text numberOfLines={2} ellipsizeMode="tail" style={styles.compactPillLabel}>
-                {pill}
+              <Text numberOfLines={1} ellipsizeMode="tail" style={styles.compactPillLabel}>
+                {pillDisplay(pill)}
               </Text>
             </View>
           ) : null}
@@ -1438,8 +1455,9 @@ export function Confirm({
  * around a 36pt circle with a full accessible name. "Cancel" is fixed copy: the one word a
  * reader never has to read twice. `destructive` gives the tick the negative ring and glyph;
  * the X stays neutral. `extraAction` is a third choice an icon cannot carry (Finish
- * shopping's "Continue at another store"): a neutral pill on the same right-aligned row,
- * before the pair; its label wraps rather than pushing the pair down. No `alignSelf` or
+ * shopping's "Continue at another store", shown as "Another store" with the full accessible
+ * name): a neutral pill on the same right-aligned row, before the pair; if the label ever
+ * cannot fit it wraps rather than pushing the pair down. No `alignSelf` or
  * margins, so the parent decides where it sits. `confirmDisabled` blocks only the tick;
  * `keepFocus` is for a pair beside a keep-typing field (see `PrimaryButton`).
  */
@@ -1460,7 +1478,12 @@ export function ConfirmActions({
   confirmDisabled?: boolean;
   destructive?: boolean;
   keepFocus?: boolean;
-  extraAction?: { label: string; onPress: () => void; disabled?: boolean };
+  extraAction?: {
+    label: string;
+    onPress: () => void;
+    disabled?: boolean;
+    accessibilityLabel?: string;
+  };
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
@@ -1473,6 +1496,7 @@ export function ConfirmActions({
             label={extraAction.label}
             onPress={extraAction.onPress}
             disabled={busy || extraAction.disabled}
+            accessibilityLabel={extraAction.accessibilityLabel}
           />
         </View>
       ) : null}
@@ -2039,6 +2063,7 @@ function createStyles(tokens: Tokens) {
     },
     compactCheck: {
       flex: 1,
+      minWidth: 0, // lets the name Pressable shrink so the one-line name ellipsises on web
       flexDirection: 'row',
       alignItems: 'center',
       gap: tokens.space.md,
@@ -2060,6 +2085,11 @@ function createStyles(tokens: Tokens) {
       minHeight: 52,
       justifyContent: 'center',
       paddingVertical: tokens.space.sm,
+    },
+    // Shopping Mode (#245 slice 4d): one line, and `minWidth: 0` lets the flex child shrink
+    // below its text so the ellipsis shows instead of pushing the pill and stepper out.
+    compactNameShopping: {
+      minWidth: 0,
     },
     compactName: {
       flex: 1,
@@ -2154,11 +2184,11 @@ function createStyles(tokens: Tokens) {
       borderWidth: 1,
       borderColor: tokens.color.border,
       paddingHorizontal: tokens.space.sm,
-      paddingVertical: 2,
+      paddingVertical: tokens.space.xs,
     },
     // With a quantity control on the line the pill gives up room so the name keeps it.
     compactPillWithStepper: {
-      maxWidth: '30%',
+      maxWidth: '24%',
     },
     compactPillLabel: {
       fontSize: tokens.fontSize.caption,
@@ -2209,7 +2239,8 @@ function createStyles(tokens: Tokens) {
       gap: tokens.space.md,
     },
     // ConfirmActions (#245): with an extra pill, pill and X/tick pair share one right-aligned
-    // row; the pill shrinks (its label wraps) and the pair never does.
+    // row (the short label fits on one line); if it ever cannot, the pill shrinks and wraps
+    // and the pair never does.
     confirmActionsRow: {
       flexDirection: 'row',
       alignItems: 'center',
