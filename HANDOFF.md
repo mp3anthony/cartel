@@ -1,10 +1,10 @@
 # HANDOFF
 > Where we left off: current state and carry-over only. Rewritten at every wrap-up.
-## Current state (2026-12-18, session 83)
-- #245 (button cleanup and UI consistency) is being built on the epic branch `feat/245-slice-1-circle-family`; draft PR #258. Slices 1, 1b, 2, 3a and 3c are built, reviewed and checked on Ant's iPhone (passed).
-- Slice 4b (Chip, DisclosureRow) is built and reviewed; its iPhone checklist is still mostly open. Slice 4c was built and reviewed, but **Ant's iPhone check of 4c FAILED** (18 Dec): the two-line row pill made rows uneven and squeezed the item name, and the two-line Finish pill looked swollen.
-- **Slice 4d (rework of 4c) is BUILT** (59b265e, pushed to draft PR #258): row pill one line (24% cap, ellipsis), item name one line, "Health & Beauty" shown as "Health" (display only), Finish pill "Another store" (accessible name "Continue at another store") on one row with the X and tick. Code Writer built it, a separate Code Reviewer approved with changes (`minWidth: 0` on the name Pressable, applied), docs updated. Rendered at 375pt in both themes in a throwaway harness; the real Shopping screen and VoiceOver were not rendered. **Ant's iPhone check of 4d is still open** (preview). Plan is in the #245 body.
-- Slice 4a-i: scope decided (Report issue ghost pill at standard size, QuantityEditor Done as a tick, Save/Cancel grep check). Needs a fresh Planner pass and review; recorded in the #245 body. Build it next (4d is done), one writer at a time.
+## Current state (2026-12-19, session 84)
+- #245 (button cleanup and UI consistency) is being built on the epic branch `feat/245-slice-1-circle-family`; draft PR #258. Slices 1, 1b, 2, 3a, 3c, 4b, 4c and 4d are built, reviewed and checked on Ant's iPhone (4b, 4c/4d reported all good 19 Dec).
+- Slice 4c's check failed first (two-line pills); 4d reworked it and passed.
+- Slice 4d (59b265e) is on the PR: one-line row pill (24% cap), one-line item name, "Health & Beauty" shown as "Health", Finish pill "Another store" on one row with the X and tick. Plan is in the #245 body.
+- **Slice 4a-i is BUILT but NOT committed or pushed** (working tree): Settings "Report issue" is a ghost pill at the standard size (bug icon kept); QuantityEditor "Done" is a lone tick circle named "Done" (never disabled, a close not a save); `rowConfirmButton` and `rowConfirmAction` styles deleted. Planner plan reviewed (approve with changes, folded in), Code Writer built, separate Code Reviewer approved, Docs updated (household, lists, brand, conventions). `tsc`, `expo export`, `check-control-parts`, `check-design-reference` pass. NOT rendered at 375pt or on a device. Ant's iPhone check is open.
 - Slice 4a-ii (Stores screen tidy) is DROPPED (undefined). A later Stores finding gets its own issue.
 - #264 raised: Shopping Mode item name still squeezed by stepper, pin and x (4d only partly fixes it). Needs a grill; not in this PR.
 - Version still 0.0.76 (bump once, at the end of the epic PR). `main` stays at 0.0.76; production holds real user data.
@@ -24,9 +24,9 @@
 - Test data on the shared Supabase project, anonymous and inert: lists "ZZ test 102" (59344e62-4855-4942-acda-d3d45f8fe244) and "ZZ test 111" (5a348252-1488-4cf2-9d02-a904ba20546a). Clean up by id only, never a blanket wipe.
 - Ant mentioned an unlogged lag issue; he will log it himself.
 ## Next
-1. Ant checks slice 4d on the preview (iPhone, both themes): one-line pill and name, equal row heights, "Another store" with X and tick on one row, VoiceOver name.
-2. Fresh Planner pass for 4a-i, reviewed, then build the same way (Code Writer, separate Code Reviewer, Docs).
-3. Ant checks 4b, 4c/4d and 4a-i on his iPhone, then one version bump and merge on his go.
+1. Commit and push slice 4a-i to draft PR #258 on Ant's yes (docs and code together).
+2. Ant checks 4a-i on the preview (iPhone, both themes): Report issue pill matches the other outlined pills and fills on press; quantity editor shows - N + then a tick in list detail and Shopping Mode, row height unchanged, tick works while finishing; VoiceOver reads "Done" and "Report issue".
+3. Then one version bump and merge on his go.
 4. `migration_106` drop and the Shopping Mode tag check, only on Ant's go.
 - Not ready without a grill: #151, #253, #254, #255, #259, #264.
 ## Where things live
