@@ -15,6 +15,7 @@ import {
   ButtonRow,
   Card,
   CheckTarget,
+  ConfirmActions,
   ErrorNote,
   IconButton,
   NAVIGATOR_EDGES,
@@ -35,7 +36,7 @@ import {
 import { leaveConfirmText, leftBannerText } from '../lib/leaveHouseholdText';
 import { planAfterLeave } from '../navigation/afterLeave';
 import type { RootStackParamList } from '../navigation/types';
-import { pressFill, pressScaleFill, useReduceMotion } from '../theme/motion';
+import { pressFill, pressScale, useReduceMotion } from '../theme/motion';
 import { useTheme, useThemeMode } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
 
@@ -63,9 +64,10 @@ import type { Tokens } from '../theme/tokens';
  * copied or deleted.
  *
  * "Report issue" (top right) is local to this page, replacing the floating pill
- * #69 first put here. The version and copyright footer is pinned to the bottom of the
- * page, or sits under the content when it is long enough to scroll; the strings come
- * from `buildInfo.ts`, never hardcoded.
+ * #69 first put here; it is a ghost pill at the standard size (#245 slice 4a-i). The
+ * version and copyright footer is pinned to the bottom of the page, or sits under the
+ * content when it is long enough to scroll; the strings come from `buildInfo.ts`, never
+ * hardcoded.
  */
 export function SettingsScreen({
   client,
@@ -235,15 +237,20 @@ export function SettingsScreen({
         accessibilityRole="button"
         accessibilityLabel="Report issue"
         onPress={() => navigation.navigate('Feedback', { fromScreen: 'Settings' })}
-        style={({ pressed }) => [
-          styles.reportButton,
-          pressed && styles.reportButtonPressed,
-          pressScaleFill(pressed, reduceMotion),
-        ]}
+        style={({ pressed }) => [styles.reportTarget, pressScale(pressed, reduceMotion)]}
       >
         {({ pressed }) => (
-          <>
-            <BugIcon color={pressed ? tokens.color.accentContrast : tokens.color.textSecondary} />
+          <View
+            style={[
+              styles.reportPill,
+              pressed && styles.reportPillPressed,
+              pressFill(pressed, reduceMotion),
+            ]}
+          >
+            <BugIcon
+              size={18}
+              color={pressed ? tokens.color.accentContrast : tokens.color.textPrimary}
+            />
             <Text
               style={[
                 styles.reportLabel,
@@ -253,7 +260,7 @@ export function SettingsScreen({
             >
               Report issue
             </Text>
-          </>
+          </View>
         )}
       </Pressable>
 
@@ -371,8 +378,8 @@ export function SettingsScreen({
 }
 
 /** The leave confirm card, composed here rather than widening `Confirm`: it needs a heading
- * and the optional tick. The tick's label is a plain wrapping Text, not a `Row`, whose
- * one-line label would clip at 375px. */
+ * and the optional copy tick, then the shared `ConfirmActions` pair. The tick's label is a
+ * plain wrapping Text, not a `Row`, whose one-line label would clip at 375px. */
 function LeaveCard({
   text,
   copyLists,
@@ -415,8 +422,13 @@ function LeaveCard({
           </View>
         ) : null}
         {error ? <ErrorNote message={error} /> : null}
-        <PrimaryButton label={text.confirmLabel} onPress={onConfirm} busy={leaving} fullWidth />
-        <SecondaryButton label="Cancel" onPress={onCancel} disabled={leaving} />
+        <ConfirmActions
+          confirmLabel={text.confirmLabel}
+          onConfirm={onConfirm}
+          onCancel={onCancel}
+          busy={leaving}
+          destructive
+        />
       </Card>
     </View>
   );
@@ -498,28 +510,34 @@ const footerFontFamily = Platform.select({
 
 function createStyles(tokens: Tokens) {
   return StyleSheet.create({
-    // Compact ghost pill, top right. In flow, no elevation. The Pressable itself is the
-    // 44pt hit area; the negative margin keeps it from adding height to the page.
-    reportButton: {
+    // Ghost pill at the standard size (#245 slice 4a-i), top right, matching
+    // `SecondaryButton`. In flow, no elevation. The Pressable is the 44pt hit box; the
+    // inner View is the drawn pill. The negative margin keeps the box from adding height.
+    reportTarget: {
       alignSelf: 'flex-end',
+      minHeight: tokens.minTouchTarget,
+      justifyContent: 'center',
+      marginVertical: -tokens.space.xs,
+      borderRadius: tokens.radius.pill,
+    },
+    reportPill: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: tokens.space.xs,
-      minHeight: tokens.minTouchTarget,
-      paddingHorizontal: tokens.space.md,
-      marginVertical: -tokens.space.xs,
+      minHeight: tokens.control.pillHeight,
+      paddingHorizontal: tokens.control.pillPaddingX,
       borderWidth: 1,
       borderColor: tokens.color.border,
       borderRadius: tokens.radius.pill,
-      backgroundColor: 'transparent',
+      backgroundColor: tokens.color.surface,
     },
-    reportButtonPressed: {
+    reportPillPressed: {
       backgroundColor: tokens.color.accent,
       borderColor: tokens.color.accent,
     },
     reportLabel: {
-      color: tokens.color.textSecondary,
-      fontSize: tokens.fontSize.caption,
+      color: tokens.color.textPrimary,
+      fontSize: tokens.fontSize.control,
       fontWeight: '600',
     },
     reportLabelPressed: {

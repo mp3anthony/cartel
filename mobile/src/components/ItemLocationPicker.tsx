@@ -7,6 +7,7 @@ import {
   nudgeAisle,
   parseAisleDraft,
   pickerChips,
+  saveAisleLabel,
 } from '../lib/itemLocationPicker';
 import {
   aisleLabel,
@@ -14,11 +15,11 @@ import {
   MAX_AISLE,
   parseLayoutLabel,
 } from '../lib/layoutOrder';
-import { pressFill, pressScale, useReduceMotion } from '../theme/motion';
+import { pressScale, useReduceMotion } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
 import { CheckIcon } from './RowIcons';
-import { IconButton, PrimaryButton } from './ui';
+import { Chip, ConfirmActions, IconButton } from './ui';
 
 const parse = (label: string | null) => parseLayoutLabel(label, foldItemName);
 
@@ -37,6 +38,10 @@ const parse = (label: string | null) => parseLayoutLabel(label, foldItemName);
  * does not map (docs/lessons.md). Accent fill is on press only, never on focus. Nothing
  * here autofocuses, so opening the picker never raises the keyboard; the number field only
  * takes it when tapped.
+ *
+ * The bottom row holds "Missing one? Tell us" (left) and the shared X and tick pair
+ * (#245, right). The X always cancels. The tick saves the aisle number and is dimmed until
+ * the aisle panel is open and holds a valid number; chips save on tap, so they need no tick.
  */
 export function ItemLocationPicker({
   itemName,
@@ -93,12 +98,9 @@ export function ItemLocationPicker({
 
   return (
     <View role="group" accessibilityLabel={`Item location for ${itemName}`} style={styles.picker}>
-      <View style={styles.captionLine}>
-        <Text numberOfLines={2} style={styles.caption}>
-          {caption}
-        </Text>
-        <IconButton glyph="✕" accessibilityLabel="Cancel" onPress={onCancel} disabled={busy} />
-      </View>
+      <Text numberOfLines={2} style={styles.caption}>
+        {caption}
+      </Text>
 
       <View style={styles.chips}>
         {chips.map((chip) =>
@@ -156,14 +158,6 @@ export function ItemLocationPicker({
               onPress={() => setDraft(String(nudgeAisle(aisle, 1, MAX_AISLE)))}
               disabled={busy || (aisle !== null && aisle >= MAX_AISLE)}
             />
-            <PrimaryButton
-              label={aisle === null ? 'Save' : `Save ${aisleLabel(aisle)}`}
-              onPress={() => {
-                if (aisle !== null) choose(aisleLabel(aisle));
-              }}
-              busy={busy}
-              disabled={aisle === null}
-            />
           </View>
 
           {usedAisles.length > 0 ? (
@@ -185,29 +179,39 @@ export function ItemLocationPicker({
         </View>
       ) : null}
 
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel="Missing one? Tell us"
-        accessibilityState={{ disabled: busy }}
-        disabled={busy}
-        onPress={onReportMissing}
-        style={({ pressed }) => [
-          styles.missingLink,
-          pressed && styles.missingLinkPressed,
-          pressScale(pressed, reduceMotion),
-          busy && styles.inactive,
-        ]}
-      >
-        <Text style={styles.missingLabel}>Missing one? Tell us</Text>
-      </Pressable>
+      <View style={styles.bottomRow}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Missing one? Tell us"
+          accessibilityState={{ disabled: busy }}
+          disabled={busy}
+          onPress={onReportMissing}
+          style={({ pressed }) => [
+            styles.missingLink,
+            pressed && styles.missingLinkPressed,
+            pressScale(pressed, reduceMotion),
+            busy && styles.inactive,
+          ]}
+        >
+          <Text style={styles.missingLabel}>Missing one? Tell us</Text>
+        </Pressable>
+        <ConfirmActions
+          confirmLabel={saveAisleLabel(aisleOpen && aisle !== null ? aisleLabel(aisle) : null)}
+          onConfirm={() => {
+            if (aisleOpen && aisle !== null) choose(aisleLabel(aisle));
+          }}
+          onCancel={onCancel}
+          busy={busy}
+          confirmDisabled={!aisleOpen || aisle === null}
+        />
+      </View>
     </View>
   );
 }
 
 /**
- * One pill. The Pressable is the 44pt hit box and scales; the 36pt pill inside carries the
- * fill (rest: surface, current: accent wash and accent border plus a check, pressed:
- * accent). `expanded` is set only on the Aisles chip, which opens the number control.
+ * One picker chip: the shared `Chip`, with a check when it is the current one (never colour
+ * alone). `expanded` is set only on the Aisles chip, which opens the number control.
  */
 function PickerChip({
   label,
@@ -222,65 +226,28 @@ function PickerChip({
   disabled: boolean;
   onPress: () => void;
 }) {
-  const tokens = useTheme();
-  const styles = useMemo(() => createStyles(tokens), [tokens]);
-  const reduceMotion = useReduceMotion();
-
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Chip
+      label={label}
       accessibilityLabel={current ? `${label}, current` : label}
-      accessibilityState={expanded === undefined ? { disabled } : { disabled, expanded }}
-      {...(expanded === undefined ? null : { 'aria-expanded': expanded })}
+      selected={current}
+      expanded={expanded}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.chipTarget,
-        pressScale(pressed, reduceMotion),
-        disabled && styles.inactive,
-      ]}
-    >
-      {({ pressed }) => (
-        <View
-          style={[
-            styles.chip,
-            current && styles.chipCurrent,
-            pressed && styles.chipPressed,
-            pressFill(pressed, reduceMotion),
-          ]}
-        >
-          {current ? <CheckIcon color={pressed ? tokens.color.accentContrast : tokens.color.accent} /> : null}
-          <Text
-            style={[
-              styles.chipLabel,
-              pressed && styles.chipLabelPressed,
-              pressFill(pressed, reduceMotion),
-            ]}
-          >
-            {label}
-          </Text>
-        </View>
-      )}
-    </Pressable>
+      leading={current ? (color) => <CheckIcon color={color} /> : undefined}
+    />
   );
 }
 
 const CAPTION_LINE_HEIGHT = 19.5;
 
 function createStyles(tokens: Tokens) {
-  const missingExtra = tokens.minTouchTarget - CAPTION_LINE_HEIGHT;
   return StyleSheet.create({
     picker: {
       flex: 1,
       gap: tokens.space.xs,
     },
-    captionLine: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: tokens.space.xs,
-    },
     caption: {
-      flex: 1,
       minWidth: 0,
       fontSize: tokens.fontSize.caption,
       lineHeight: CAPTION_LINE_HEIGHT,
@@ -291,38 +258,6 @@ function createStyles(tokens: Tokens) {
       flexWrap: 'wrap',
       columnGap: tokens.space.sm,
       rowGap: 0,
-    },
-    chipTarget: {
-      minHeight: tokens.minTouchTarget,
-      justifyContent: 'center',
-      borderRadius: tokens.radius.pill,
-    },
-    chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: tokens.space.xs,
-      minHeight: 36,
-      paddingHorizontal: tokens.space.md,
-      borderRadius: tokens.radius.pill,
-      borderWidth: 1,
-      borderColor: tokens.color.border,
-      backgroundColor: tokens.color.surface,
-    },
-    chipCurrent: {
-      backgroundColor: tokens.color.accentWash,
-      borderColor: tokens.color.accent,
-    },
-    chipPressed: {
-      backgroundColor: tokens.color.accent,
-      borderColor: tokens.color.accent,
-    },
-    chipLabel: {
-      fontSize: tokens.fontSize.body,
-      fontWeight: '600',
-      color: tokens.color.textPrimary,
-    },
-    chipLabelPressed: {
-      color: tokens.color.accentContrast,
     },
     inactive: {
       opacity: 0.5,
@@ -356,14 +291,18 @@ function createStyles(tokens: Tokens) {
       lineHeight: CAPTION_LINE_HEIGHT,
       color: tokens.color.textSecondary,
     },
-    // A real 44pt box (hitSlop does nothing on react-native-web) cancelled out with negative
-    // margins so the picker keeps its compact height; see `pendingConfirm` in ui.tsx.
+    bottomRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    // A real 44pt box (hitSlop does nothing on react-native-web), beside the 44pt pair.
     missingLink: {
-      alignSelf: 'flex-start',
+      flexShrink: 1,
+      minWidth: 0,
       minHeight: tokens.minTouchTarget,
       justifyContent: 'center',
       paddingHorizontal: tokens.space.sm,
-      marginVertical: -(missingExtra / 2),
     },
     missingLinkPressed: {
       opacity: 0.5,

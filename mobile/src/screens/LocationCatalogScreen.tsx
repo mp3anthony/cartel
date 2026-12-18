@@ -1,20 +1,19 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { ItemLocationPicker } from '../components/ItemLocationPicker';
-import { CheckIcon } from '../components/RowIcons';
-import { ChevronIcon } from '../components/ScopeIcon';
 import {
   CompactItemRow,
+  DisclosureRow,
   EmptyState,
   ErrorNote,
   Field,
-  IconButton,
   NAVIGATOR_EDGES,
   Screen,
+  TickCircle,
 } from '../components/ui';
 import { useLocationItems } from '../hooks/useLocationItems';
 import { useLocationItemVotes } from '../hooks/useLocationItemVotes';
@@ -22,7 +21,7 @@ import { useLocations } from '../hooks/useLocations';
 import { buildCatalogGroups, isCatalogGroupOpen } from '../lib/itemCatalog';
 import type { ItemCatalogGroup } from '../lib/itemCatalog';
 import { capitaliseFirst, foldItemName } from '../lib/itemName';
-import { MISSING_LOCATION_TITLE, usedAisleNumbers } from '../lib/itemLocationPicker';
+import { acceptLocationLabel, MISSING_LOCATION_TITLE, usedAisleNumbers } from '../lib/itemLocationPicker';
 import { parseLayoutLabel } from '../lib/layoutOrder';
 import { pendingCorrectionsForItemName, voteLocationItemCorrection } from '../lib/locationItemVotes';
 import type { PendingCorrection } from '../lib/locationItemVotes';
@@ -446,25 +445,16 @@ function CatalogGroupHeader({
   const count = group.items.length;
 
   return (
-    <View accessibilityRole="header">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${group.section}, ${count} ${count === 1 ? 'item' : 'items'}${
-          group.hasPendingCorrection ? ', correction waiting' : ''
-        }`}
-        aria-expanded={open}
-        accessibilityState={{ expanded: open }}
-        onPress={onToggle}
-        style={({ pressed }) => [styles.groupHeader, pressed && styles.groupHeaderPressed]}
-      >
-        <Text numberOfLines={1} style={styles.groupName}>
-          {group.section}
-        </Text>
-        {group.hasPendingCorrection ? <View accessible={false} style={styles.pendingDot} /> : null}
-        <Text style={styles.groupCount}>{count}</Text>
-        <ChevronIcon expanded={open} />
-      </Pressable>
-    </View>
+    <DisclosureRow
+      title={group.section}
+      count={count}
+      expanded={open}
+      accessibilityLabel={`${group.section}, ${count} ${count === 1 ? 'item' : 'items'}${
+        group.hasPendingCorrection ? ', correction waiting' : ''
+      }`}
+      marker={group.hasPendingCorrection ? <View accessible={false} style={styles.pendingDot} /> : null}
+      onPress={onToggle}
+    />
   );
 }
 
@@ -490,7 +480,7 @@ function CatalogGroupSection({
   );
 }
 
-/** "Proposed: X" with a check to confirm it; a real 44pt line, flush with the row's left edge. */
+/** "Proposed: X" with a tick circle to accept it; a real 44pt line, flush with the row's left edge. */
 function ProposedLine({
   proposedSection,
   displayName,
@@ -510,11 +500,10 @@ function ProposedLine({
       <Text numberOfLines={2} style={styles.proposedLabel}>
         {`Proposed: ${proposedSection}`}
       </Text>
-      <IconButton
-        icon={(color) => <CheckIcon color={color} />}
-        accessibilityLabel={`Confirm ${proposedSection} as the item location for ${displayName}`}
+      <TickCircle
+        accessibilityLabel={acceptLocationLabel(displayName)}
         onPress={onConfirm}
-        disabled={busy}
+        busy={busy}
       />
     </View>
   );
@@ -525,31 +514,11 @@ function createStyles(tokens: Tokens) {
     group: {
       gap: tokens.space.sm,
     },
-    groupHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: tokens.space.sm,
-      minHeight: tokens.minTouchTarget,
-    },
-    groupHeaderPressed: {
-      opacity: 0.7,
-    },
-    groupName: {
-      flex: 1,
-      fontSize: tokens.fontSize.body,
-      fontWeight: '600',
-      color: tokens.color.textPrimary,
-    },
     pendingDot: {
       width: 8,
       height: 8,
       borderRadius: 4,
       backgroundColor: tokens.color.accent,
-    },
-    groupCount: {
-      fontSize: tokens.fontSize.body,
-      color: tokens.color.textSecondary,
-      fontVariant: ['tabular-nums'],
     },
     noMatch: {
       fontSize: tokens.fontSize.body,
@@ -558,6 +527,7 @@ function createStyles(tokens: Tokens) {
     proposedLine: {
       flexDirection: 'row',
       alignItems: 'center',
+      minHeight: tokens.minTouchTarget,
       gap: tokens.space.xs,
       paddingLeft: 0,
     },

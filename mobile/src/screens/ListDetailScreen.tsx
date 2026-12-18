@@ -4,30 +4,34 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
+  AddCircle,
   Banner,
   Body,
   ButtonRow,
-  CheckTarget,
   CompactItemRow,
   Confirm,
   EmptyState,
   ErrorNote,
   Field,
+  HeaderCircleButton,
   InlineRowEditor,
   NAVIGATOR_EDGES,
   PrimaryButton,
   QuantityControl,
   QuantityEditor,
-  Row,
   RowConfirm,
   Screen,
   SecondaryButton,
 } from '../components/ui';
+import { CloseIcon } from '../components/HeaderIcons';
 import { ItemLocationPicker } from '../components/ItemLocationPicker';
+import { ListNameHeading } from '../components/ListNameHeading';
 import { ReorderableList } from '../components/ReorderableList';
 import { DragHandleIcon } from '../components/RowIcons';
 import { ScopeIcon } from '../components/ScopeIcon';
+import { ScopeToggle } from '../components/ScopeToggle';
 import { useListItems } from '../hooks/useListItems';
+import { useListNameEditor } from '../hooks/useListNameEditor';
 import { useQuantityStepper } from '../hooks/useQuantityStepper';
 import type { ListsView } from '../hooks/useLists';
 import { useLocationItems } from '../hooks/useLocationItems';
@@ -37,19 +41,25 @@ import type { Household, Outcome } from '../lib/household';
 import { foldItemName } from '../lib/itemName';
 import { MISSING_LOCATION_TITLE, usedAisleNumbers } from '../lib/itemLocationPicker';
 import { parseLayoutLabel } from '../lib/layoutOrder';
+import {
+  CLOSE_STORE_OPTIONS_LABEL,
+  CONFIRM_SHARE_LIST_LABEL,
+  SHARED_IS_ONE_WAY_NOTE,
+  START_SHOPPING_LABEL,
+  STORE_OPTIONS_LABEL,
+  scopeToggle,
+  type ListPanel,
+} from '../lib/listScreenActions';
 import { sectionForItemName, tagItemLocation } from '../lib/locationItems';
 import { voteLocationItemCorrection } from '../lib/locationItemVotes';
 import {
   addOrBumpItem,
-  addItems,
   attachLocation,
-  createList,
   findNameClash,
   MAX_QUANTITY,
   moveItem,
   promoteList,
   removeItem,
-  removeList,
   renameItem,
   renameList,
   setChecked,
@@ -77,9 +87,19 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ListDetail'> & {
  * removed list are the same absence, and none of them can be told apart by asking
  * again.
  *
+ * The list's own name is the heading (`ListNameHeading`, #245 slice 2): tap it to rename in
+ * place through `useListNameEditor`. Above it sits the scope switch (#245 slice 3c,
+ * `ScopeToggle`; a static person icon when there is no household): house side on a personal
+ * list opens the Share confirm in the panel slot, person side on a shared list shows the
+ * one-way note (a shared list cannot go back, ADR 0006). Under the name sit "Shopping at X"
+ * and the equal-size "Start shopping" and "Store options" pair; Store options opens one panel
+ * (`listPanel`, `lib/listScreenActions.ts`) with Change store, Remove store and an X on one
+ * row. Only one panel is ever open, and never beside an open editor. Duplicate and Remove live
+ * on the Lists screen's rows.
+ *
  * Items render as `CompactItemRow`s (#80, under #76), the same density as Shopping
  * Mode. Issue #102 slice 2 retired the pencil: the check circle ticks, tapping the name
- * turns that one row into an `InlineRowEditor` (rename field, ✓/✕), and a pin, shown only
+ * turns that one row into an `InlineRowEditor` (rename field, then the X and tick pair), and a pin, shown only
  * when a store is attached, opens the Item location picker (#154: chips, no typing; its
  * "Missing one? Tell us" link opens Feedback with the Store attached) in a location mode.
  * Only one row is edited at a time (`editingId` plus `editingMode`; `editingName` is the
@@ -90,7 +110,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ListDetail'> & {
  * editor stays open with the draft (#106).
  *
  * Issue #111: each row carries a `QuantityControl` (a "+" at 1, a "×N" chip above it)
- * through the row's `stepper` slot; the chip opens `QuantityEditor` ("− N + Done") in the
+ * through the row's `stepper` slot; the chip opens `QuantityEditor` ("− N + tick") in the
  * row's `editor` slot. `quantityEditingId` is one more single slot, mutually exclusive
  * with `editingId` and `confirmingRemoveId`, and it turns dragging off like they do.
  * Quantity writes go through `useQuantityStepper`, deliberately not `mutate()`: that
@@ -137,13 +157,10 @@ export function ListDetailScreen({
   // What the one open editor is for: the item's name, or its location at the attached
   // store. `editingName` holds the draft text for either.
   const [editingMode, setEditingMode] = useState<'rename' | 'location'>('rename');
-  const [renamingList, setRenamingList] = useState(false);
-  const [listNameDraft, setListNameDraft] = useState('');
-  const [confirmingShare, setConfirmingShare] = useState(false);
-  const [confirmingRemove, setConfirmingRemove] = useState(false);
-  const [copyComposing, setCopyComposing] = useState(false);
-  const [copyName, setCopyName] = useState('');
-  const [copyShared, setCopyShared] = useState(false);
+  // The one list-level panel open under the heading, or null (#245 slice 3b).
+  const [listPanel, setListPanel] = useState<ListPanel | null>(null);
+  // The one-way note shown after tapping the person side of a shared list (#245 slice 3c).
+  const [oneWayNote, setOneWayNote] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The note under the composer after an add that bumped an existing item (#111), or null.
@@ -151,7 +168,7 @@ export function ListDetailScreen({
   const [bumpNote, setBumpNote] = useState<{ id: number; text: string } | null>(null);
   // Quantity writes are their own optimistic, never-dropped path, not `mutate()` (#111).
   const { quantityOf, step } = useQuantityStepper({ client, view, refresh, setError });
-  // The one row showing the quantity editor ("− N + Done"); mutually exclusive with
+  // The one row showing the quantity editor ("− N + tick"); mutually exclusive with
   // `editingId` and `confirmingRemoveId`.
   const [quantityEditingId, setQuantityEditingId] = useState<string | null>(null);
   // `busy` is React state, batched: several keydown-triggered `add()` calls fired in
@@ -184,6 +201,23 @@ export function ListDetailScreen({
       ? lists.lists.find((candidate) => candidate.id === listId) ?? null
       : null;
 
+  // The list name heading's editor (#245 slice 2). The write runs through `mutate()` like
+  // every other write here, and reloads the index first: the name lives on the list row the
+  // index loaded, not on anything `useListItems` reloads, so the header title and the Lists
+  // screen behind it both need that index reloaded to agree with the database.
+  const nameEditor = useListNameEditor({
+    currentName: list?.name ?? null,
+    write: (name, onSuccess) => {
+      void mutate(
+        () => renameList(client, listId, name),
+        async () => {
+          await onListsChanged();
+          onSuccess();
+        },
+      );
+    },
+  });
+
   // Another member removed the item this row was asking about: nothing is left to
   // confirm. Only reacts to a loaded view, so a reload in progress cannot clear it.
   useEffect(() => {
@@ -207,6 +241,29 @@ export function ListDetailScreen({
       setQuantityEditingId(null);
     }
   }, [view, quantityEditingId]);
+
+  // The store was detached (here or by another member) while Store options was open: its
+  // Change store and Remove store have nothing to act on. Only once the lists have loaded.
+  useEffect(() => {
+    if (lists.status === 'loaded' && !list?.locationId) {
+      setListPanel((panel) => (panel === 'storeOptions' ? null : panel));
+    }
+  }, [lists.status, list?.locationId]);
+
+  // The list was shared (here or elsewhere) or is no longer personal while its Share confirm
+  // was open: the confirm would act on nothing.
+  const stillShareable = list ? list.householdId === null && inHousehold : false;
+  useEffect(() => {
+    if (lists.status === 'loaded' && !stillShareable) {
+      setListPanel((panel) => (panel === 'share' ? null : panel));
+    }
+  }, [lists.status, stillShareable]);
+
+  // The scope changed under the note (shared here or elsewhere, or the household was left): it
+  // no longer describes the list.
+  useEffect(() => {
+    setOneWayNote(false);
+  }, [list?.householdId, inHousehold]);
 
   // The pin's data: sections already tagged at the attached store. Called unconditionally
   // (null until a store is attached), above this screen's early returns.
@@ -239,7 +296,7 @@ export function ListDetailScreen({
 
   useLayoutEffect(() => {
     // The header carries the list's name for the same reason it carries the
-    // household's on the household screen: it is also what carries back, and naming
+    // household's on the Settings screen: it is also what carries back, and naming
     // the same thing twice on one screen is what the header replaced.
     if (list) {
       navigation.setOptions({ title: list.name });
@@ -285,9 +342,11 @@ export function ListDetailScreen({
 
   function beginRemoving(itemId: string) {
     setError(null);
-    // One slot at a time with the editor: opening one closes the other.
+    // One slot at a time with the editors: opening one closes the others.
     cancelEditing();
     setQuantityEditingId(null);
+    nameEditor.cancel();
+    closeListPanel();
     confirmingRemoveIdRef.current = itemId;
     setConfirmingRemoveId(itemId);
   }
@@ -308,6 +367,8 @@ export function ListDetailScreen({
     setError(null);
     cancelEditing();
     cancelRemoving();
+    nameEditor.cancel();
+    closeListPanel();
     setQuantityEditingId(itemId);
   }
 
@@ -315,6 +376,8 @@ export function ListDetailScreen({
     setError(null);
     cancelRemoving();
     setQuantityEditingId(null);
+    nameEditor.cancel();
+    closeListPanel();
     editingIdRef.current = item.id;
     setEditingMode('rename');
     setEditingName(item.name);
@@ -325,6 +388,8 @@ export function ListDetailScreen({
     setError(null);
     cancelRemoving();
     setQuantityEditingId(null);
+    nameEditor.cancel();
+    closeListPanel();
     editingIdRef.current = item.id;
     setEditingMode('location');
     setEditingName('');
@@ -488,138 +553,74 @@ export function ListDetailScreen({
         // with the database. Both screens read the same loaded lists, so one reload
         // settles both.
         await onListsChanged();
-        setConfirmingShare(false);
+        setListPanel((panel) => (panel === 'share' ? null : panel));
       },
     );
   }
 
   function removeLocation() {
     // `location_id` lives on the `lists` row the app-wide index holds, not on
-    // anything useListItems reloads — same reasoning as share()/renameList() above,
+    // anything useListItems reloads — same reasoning as share() and the list name editor above,
     // so onListsChanged is what settles this screen and the Lists screen behind it.
-    void mutate(() => attachLocation(client, listId, null), onListsChanged);
-  }
-
-  function startRenameList() {
-    if (!list) {
-      return;
-    }
-
-    setError(null);
-    setListNameDraft(list.name);
-    setRenamingList(true);
-  }
-
-  function commitRenameList() {
-    if (listNameDraft.trim().length === 0) {
-      return;
-    }
-
-    // Same reasoning as share(): the name lives on the list row the index loaded,
-    // not on anything useListItems reloads, so the header and the Lists screen
-    // behind it both need that index reloaded to agree with the database.
+    // A failure keeps the panel open with the error; success closes it after the reload.
     void mutate(
-      () => renameList(client, listId, listNameDraft),
+      () => attachLocation(client, listId, null),
       async () => {
         await onListsChanged();
-        setRenamingList(false);
+        setListPanel((panel) => (panel === 'storeOptions' ? null : panel));
       },
     );
   }
 
-  function removeListNow() {
-    void mutate(
-      () => removeList(client, listId),
-      async () => {
-        // A removed list has nothing left on this screen to show — reload the index
-        // so it drops out there too, and leave for the one that still does.
-        await onListsChanged();
-        backToLists(navigation, listId);
-      },
-    );
+  // Opening the name editor closes every other open panel, and each of those openers
+  // closes it, so only one is ever open (#245 slice 2).
+  function beginRenamingList() {
+    setError(null);
+    cancelEditing();
+    cancelRemoving();
+    setQuantityEditingId(null);
+    closeListPanel();
+    nameEditor.begin();
   }
 
-  function beginCopy() {
-    if (!list) {
+  // Panel helpers (#245 slice 3b). Opening a list panel closes every item-level slot and the
+  // name editor, and replaces whichever list panel was open, so only one is ever open. Every
+  // opener (item, name editor or panel) goes through here or `closeListPanel`, so the one-way
+  // note is cleared with them.
+  function closeListPanel() {
+    setListPanel(null);
+    setOneWayNote(false);
+  }
+
+  function closeItemPanels() {
+    cancelEditing();
+    cancelRemoving();
+    setQuantityEditingId(null);
+  }
+
+  function openListPanel(panel: ListPanel) {
+    setOneWayNote(false);
+    if (listPanel === panel) {
       return;
     }
     setError(null);
-    setCopyName(list.name);
-    setCopyShared(false);
-    setCopyComposing(true);
+    closeItemPanels();
+    nameEditor.cancel();
+    setListPanel(panel);
   }
 
-  function cancelCopy() {
-    setCopyComposing(false);
-    setCopyName('');
-    setCopyShared(false);
-  }
-
-  /**
-   * A third, explicit copy-composer submit — not shared with HistoryScreen's own
-   * `submitCopy` or ListsScreen's create-list `submit`, despite the visible overlap.
-   * See this function's own header note below: the three composers' submit logic
-   * differs in what feeds `addItems()` (here: this screen's own loaded `items`,
-   * already in scope from `useListItems`) and what happens after `createList()`
-   * succeeds (`attachLocation()` here is conditional on `list.locationId !== null`
-   * — a source list may have no location attached at all — where HistoryScreen's
-   * own version is unconditional, because a `shop_sessions` row's `location_id` is
-   * never null). A shared component would need most of its behaviour prop-drilled
-   * away to cover both differences, which this codebase already treats as not
-   * worth it — see `mutate()`'s own doc comment above for the established stance
-   * on this class of duplication.
-   */
-  async function submitCopy(sourceItems: ListItemRow[]) {
-    if (copyName.trim().length === 0 || busy) {
+  // The person side of a shared list: explain it cannot go back. Closes any open panel;
+  // tapping it again dismisses the note.
+  function toggleOneWayNote() {
+    if (oneWayNote) {
+      setOneWayNote(false);
       return;
     }
-
-    setBusy(true);
     setError(null);
-
-    const createOutcome = await createList(
-      client,
-      copyName,
-      copyShared && household ? household.id : null,
-    );
-
-    if (!createOutcome.ok) {
-      setBusy(false);
-      setError(createOutcome.message);
-      return;
-    }
-
-    const newListId = createOutcome.value;
-
-    const addOutcome = await addItems(
-      client,
-      newListId,
-      sourceItems.map((item) => ({ name: item.name, quantity: item.quantity })),
-      null,
-    );
-
-    if (!addOutcome.ok) {
-      setBusy(false);
-      setError(addOutcome.message);
-      cancelCopy();
-      return;
-    }
-
-    if (list && list.locationId !== null) {
-      const attachOutcome = await attachLocation(client, newListId, list.locationId);
-
-      if (!attachOutcome.ok) {
-        setBusy(false);
-        setError(attachOutcome.message);
-        cancelCopy();
-        return;
-      }
-    }
-
-    await onListsChanged();
-    setBusy(false);
-    cancelCopy();
-    navigation.navigate('ListDetail', { listId: newListId });
+    closeItemPanels();
+    nameEditor.cancel();
+    setListPanel(null);
+    setOneWayNote(true);
   }
 
   if (lists.status === 'loading') {
@@ -656,8 +657,17 @@ export function ListDetailScreen({
     ? [...loadedItems].sort((x, y) => pendingOrder.indexOf(x.id) - pendingOrder.indexOf(y.id))
     : loadedItems;
   const dragDisabled =
-    busy || editingId !== null || confirmingRemoveId !== null || quantityEditingId !== null;
+    busy ||
+    editingId !== null ||
+    confirmingRemoveId !== null ||
+    quantityEditingId !== null ||
+    nameEditor.editing;
   const canShare = list.householdId === null && inHousehold;
+  const toggle = scopeToggle({
+    shared: list.householdId !== null,
+    inHousehold,
+    busy,
+  });
   const attachedLocation =
     list.locationId && locationsView.status === 'loaded'
       ? locationsView.locations.find((location) => location.id === list.locationId) ??
@@ -667,8 +677,52 @@ export function ListDetailScreen({
   return (
     <Screen edges={NAVIGATOR_EDGES} align="top" scroll pageScroll={pageScroll}>
       <View style={styles.scope}>
-        <ScopeIcon shared={list.householdId !== null} householdName={household?.name ?? null} />
+        {toggle.show ? (
+          <ScopeToggle
+            shared={list.householdId !== null}
+            householdName={household?.name ?? null}
+            disabled={toggle.disabled}
+            onPressShared={() => {
+              if (toggle.sharedAction === 'confirmShare' && canShare) {
+                openListPanel('share');
+              }
+            }}
+            onPressPersonal={() => {
+              if (toggle.personalAction === 'explainOneWay') {
+                toggleOneWayNote();
+              }
+            }}
+          />
+        ) : (
+          <ScopeIcon shared={false} householdName={null} />
+        )}
       </View>
+
+      <ListNameHeading
+        name={list.name}
+        editing={nameEditor.editing}
+        draft={nameEditor.draft}
+        onChangeDraft={nameEditor.setDraft}
+        onBegin={beginRenamingList}
+        onSubmit={nameEditor.submit}
+        onCancel={() => {
+          setError(null);
+          nameEditor.cancel();
+        }}
+        busy={busy}
+      />
+
+      {listPanel === 'share' && canShare ? (
+        <Confirm
+          message="Sharing puts this list, and everything on it, in front of everyone in your household. There is no way to make it private again."
+          confirmLabel={CONFIRM_SHARE_LIST_LABEL}
+          onConfirm={share}
+          onCancel={closeListPanel}
+          busy={busy}
+        />
+      ) : null}
+
+      {oneWayNote ? <Banner message={SHARED_IS_ONE_WAY_NOTE} /> : null}
 
       {list.locationId ? (
         <>
@@ -677,30 +731,65 @@ export function ListDetailScreen({
               ? `Shopping at ${attachedLocation.name}`
               : 'Shopping at a store'}
           </Body>
-          <ButtonRow>
-            <SecondaryButton
-              label="Start shopping"
-              onPress={() => navigation.navigate('Shopping', { listId })}
-              disabled={busy}
-            />
-            <SecondaryButton
-              label="Change store"
-              onPress={() =>
-                navigation.navigate('Locations', { attachToListId: listId })
-              }
-              disabled={busy}
-            />
-            <SecondaryButton
-              label="Remove store"
-              onPress={removeLocation}
-              disabled={busy}
-            />
-          </ButtonRow>
+          {listPanel !== 'storeOptions' ? (
+            // Equal-size pair, each slot half the row (the HomeHero pattern).
+            <View style={styles.actionPair}>
+              <View style={styles.actionSlot}>
+                <PrimaryButton
+                  label={START_SHOPPING_LABEL}
+                  fullWidth
+                  onPress={() => {
+                    closeListPanel();
+                    navigation.navigate('Shopping', { listId });
+                  }}
+                  disabled={busy}
+                />
+              </View>
+              <View style={styles.actionSlot}>
+                <SecondaryButton
+                  label={STORE_OPTIONS_LABEL}
+                  fullWidth
+                  onPress={() => openListPanel('storeOptions')}
+                  disabled={busy}
+                />
+              </View>
+            </View>
+          ) : (
+            // Start shopping is hidden while the panel is open. Change store, Remove store
+            // and the X share one row, the X at the top right.
+            <View style={styles.storePanel}>
+              <View style={styles.storePanelButtons}>
+                <ButtonRow>
+                  <SecondaryButton
+                    label="Change store"
+                    onPress={() => {
+                      closeListPanel();
+                      navigation.navigate('Locations', { attachToListId: listId });
+                    }}
+                    disabled={busy}
+                  />
+                  <SecondaryButton
+                    label="Remove store"
+                    onPress={removeLocation}
+                    disabled={busy}
+                  />
+                </ButtonRow>
+              </View>
+              <HeaderCircleButton
+                icon={(color) => <CloseIcon color={color} />}
+                accessibilityLabel={CLOSE_STORE_OPTIONS_LABEL}
+                onPress={closeListPanel}
+              />
+            </View>
+          )}
         </>
       ) : (
         <SecondaryButton
           label="Attach a store"
-          onPress={() => navigation.navigate('Locations', { attachToListId: listId })}
+          onPress={() => {
+            closeListPanel();
+            navigation.navigate('Locations', { attachToListId: listId });
+          }}
           disabled={busy}
         />
       )}
@@ -722,10 +811,8 @@ export function ListDetailScreen({
             blurOnSubmit={false}
           />
         </View>
-        <PrimaryButton
-          label="+"
+        <AddCircle
           accessibilityLabel="Add item"
-          compact
           onPress={() => add(items)}
           busy={busy}
           disabled={draft.trim().length === 0}
@@ -754,7 +841,12 @@ export function ListDetailScreen({
         items={items}
         autoScroll={pageScroll}
         disabled={dragDisabled}
-        dimmed={editingId !== null || confirmingRemoveId !== null || quantityEditingId !== null}
+        dimmed={
+          editingId !== null ||
+          confirmingRemoveId !== null ||
+          quantityEditingId !== null ||
+          nameEditor.editing
+        }
         handleIcon={<DragHandleIcon />}
         handleLabel={(item) => `Drag to reorder ${item.name}`}
         onDrop={(itemId, beforeId, afterId) => dropItem(itemId, beforeId, afterId, loadedItems)}
@@ -845,7 +937,7 @@ export function ListDetailScreen({
               item.id === confirmingRemoveId ? (
                 <RowConfirm
                   message={`Remove ${item.name}?`}
-                  confirmLabel="Remove"
+                  confirmLabel={`Confirm remove ${item.name}`}
                   onConfirm={() =>
                     void mutate(
                       () => removeItem(client, item.id),
@@ -861,123 +953,6 @@ export function ListDetailScreen({
           );
         }}
       />
-
-      {renamingList ? (
-        <View style={styles.editor}>
-          <Field
-            label="List name"
-            value={listNameDraft}
-            onChangeText={setListNameDraft}
-            autoCapitalize="sentences"
-            autoFocus
-            maxLength={60}
-            editable={!busy}
-            onSubmitEditing={commitRenameList}
-            returnKeyType="done"
-          />
-          <ButtonRow>
-            <SecondaryButton
-              label="Save"
-              onPress={commitRenameList}
-              disabled={busy || listNameDraft.trim().length === 0}
-            />
-            <SecondaryButton
-              label="Cancel"
-              onPress={() => setRenamingList(false)}
-              disabled={busy}
-            />
-          </ButtonRow>
-        </View>
-      ) : (
-        <SecondaryButton
-          label="Rename list"
-          onPress={startRenameList}
-          disabled={busy}
-        />
-      )}
-
-      {copyComposing ? (
-        <View style={styles.editor}>
-          <Field
-            label="New list name"
-            value={copyName}
-            onChangeText={setCopyName}
-            autoCapitalize="sentences"
-            autoFocus
-            maxLength={60}
-            editable={!busy}
-            onSubmitEditing={() => void submitCopy(items)}
-            returnKeyType="done"
-          />
-          {household ? (
-            <Row
-              label={`Share with ${household.name}`}
-              leading={
-                <CheckTarget
-                  checked={copyShared}
-                  onToggle={() => setCopyShared(!copyShared)}
-                  accessibilityLabel={`Share with ${household.name}`}
-                  disabled={busy}
-                />
-              }
-            />
-          ) : null}
-          <ButtonRow>
-            <SecondaryButton
-              label="Create"
-              onPress={() => void submitCopy(items)}
-              disabled={busy || copyName.trim().length === 0}
-            />
-            <SecondaryButton label="Cancel" onPress={cancelCopy} disabled={busy} />
-          </ButtonRow>
-        </View>
-      ) : (
-        <SecondaryButton
-          label="Start new list from this"
-          onPress={beginCopy}
-          disabled={busy || items.length === 0}
-        />
-      )}
-
-      {confirmingRemove ? (
-        <Confirm
-          message="Removing this list takes it off your Lists screen for good, along with everything on it. This can’t be undone."
-          confirmLabel="Remove list"
-          onConfirm={removeListNow}
-          onCancel={() => setConfirmingRemove(false)}
-          busy={busy}
-        />
-      ) : (
-        <SecondaryButton
-          label="Remove list"
-          onPress={() => {
-            setError(null);
-            setConfirmingRemove(true);
-          }}
-          disabled={busy}
-        />
-      )}
-
-      {canShare && confirmingShare ? (
-        <Confirm
-          message="Sharing puts this list, and everything on it, in front of everyone in your household. There is no way to make it private again."
-          confirmLabel="Share with household"
-          onConfirm={share}
-          onCancel={() => setConfirmingShare(false)}
-          busy={busy}
-        />
-      ) : null}
-
-      {canShare && !confirmingShare ? (
-        <SecondaryButton
-          label="Share with household"
-          onPress={() => {
-            setError(null);
-            setConfirmingShare(true);
-          }}
-          disabled={busy}
-        />
-      ) : null}
     </Screen>
   );
 }
@@ -989,6 +964,23 @@ function createStyles(tokens: Tokens) {
     },
     editor: {
       gap: tokens.space.sm,
+    },
+    actionPair: {
+      flexDirection: 'row',
+      gap: tokens.space.sm,
+    },
+    actionSlot: {
+      flex: 1,
+      minWidth: 0,
+    },
+    storePanel: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: tokens.space.sm,
+    },
+    storePanelButtons: {
+      flex: 1,
+      minWidth: 0,
     },
     addComposer: {
       flexDirection: 'row',

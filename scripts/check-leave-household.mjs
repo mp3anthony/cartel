@@ -56,25 +56,25 @@ expect('last, null', text(null, true), {
   heading: 'Leave and delete household?',
   body: `You're the only member, so leaving deletes The Smiths, its shared lists and its shop history for good. ${PERSONAL}`,
   copyLabel: 'Keep personal copies of the shared lists',
-  confirmLabel: 'Leave and delete',
+  confirmLabel: 'Leave and delete household',
 });
 expect('last, 0', text(0, true), {
   heading: 'Leave and delete household?',
   body: `You're the only member, so leaving deletes The Smiths and its shop history for good. ${PERSONAL}`,
   copyLabel: null,
-  confirmLabel: 'Leave and delete',
+  confirmLabel: 'Leave and delete household',
 });
 expect('last, 1', text(1, true), {
   heading: 'Leave and delete household?',
   body: `You're the only member, so leaving deletes The Smiths, its 1 shared list and its shop history for good. ${PERSONAL}`,
   copyLabel: 'Keep a personal copy of the shared list',
-  confirmLabel: 'Leave and delete',
+  confirmLabel: 'Leave and delete household',
 });
 expect('last, 3', text(3, true), {
   heading: 'Leave and delete household?',
   body: `You're the only member, so leaving deletes The Smiths, its 3 shared lists and its shop history for good. ${PERSONAL}`,
   copyLabel: 'Keep personal copies of the 3 shared lists',
-  confirmLabel: 'Leave and delete',
+  confirmLabel: 'Leave and delete household',
 });
 
 for (const count of [null, 0, 1, 3]) {

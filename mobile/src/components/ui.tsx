@@ -18,7 +18,11 @@ import { useBottomNavReserved } from '../navigation/bottomNavReserve';
 import { useTheme } from '../theme/ThemeProvider';
 import { pressFill, pressScale, pressScaleFill, useReduceMotion } from '../theme/motion';
 import { scrimColor, type Tokens } from '../theme/tokens';
+import { chipTone, expandableA11y } from '../lib/controlParts';
+import { acceptLocationLabel } from '../lib/itemLocationPicker';
+import { CloseIcon, PlusIcon, TickIcon } from './HeaderIcons';
 import { EditIcon, PinIcon } from './RowIcons';
+import { ChevronIcon } from './ScopeIcon';
 
 /**
  * The shared surface every screen sits on. Centralising it is what keeps the ground
@@ -135,17 +139,14 @@ export function Card({ children }: { children: ReactNode }) {
  * There is one accent in this app, so there is one primary button. A screen with two
  * of them has no primary action, which is a design problem rather than a styling one.
  *
- * `compact` is the composer-plus shape: a fixed 44x44 square carrying a single glyph
- * (e.g. "+") that sits beside a one-line field. The width is fixed so swapping the
- * glyph for the busy spinner never shifts the row's layout. Pair it with
- * `accessibilityLabel`, since a bare glyph has no useful spoken name. Reusable by
- * any screen that wants the same one-line add composer.
- *
  * Buttons are content-sized by default (left-aligned, like text). `fullWidth` is only
  * for the single main action of a form or an irreversible commit step
  * (`02-DESIGN-REFERENCE.html`, "Decided in #110"), plus the equal-width pair on Home's
  * Start a shop card (#213), where the row parent sizes each slot. It is meaningless inside
- * a wrapping `ButtonRow`, and `compact` ignores it.
+ * a wrapping `ButtonRow`.
+ *
+ * Every pill is drawn 36pt tall inside a 44pt hit box (the outer Pressable), label 15
+ * (#245 slice 3c). `keepFocus` and the content or stretch sizing live on the outer one.
  */
 export function PrimaryButton({
   label,
@@ -154,7 +155,6 @@ export function PrimaryButton({
   disabled = false,
   keepFocus = false,
   accessibilityLabel,
-  compact = false,
   fullWidth = false,
 }: {
   label: string;
@@ -162,7 +162,6 @@ export function PrimaryButton({
   busy?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
-  compact?: boolean;
   /** Stretch to the parent's width instead of hugging the label. See the component comment. */
   fullWidth?: boolean;
   /**
@@ -200,20 +199,27 @@ export function PrimaryButton({
         ? { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() }
         : null)}
       style={({ pressed }) => [
-        styles.primaryButton,
-        // Compact gets no alignSelf at all so a composer row keeps centring it vertically.
-        compact ? styles.primaryButtonCompact : fullWidth ? styles.buttonFullWidth : styles.buttonContent,
-        pressed && styles.primaryButtonPressed,
-        pressScaleFill(pressed, reduceMotion),
+        styles.buttonTarget,
+        fullWidth ? styles.buttonFullWidth : styles.buttonContent,
+        pressScale(pressed, reduceMotion),
         inactive && styles.buttonInactive,
       ]}
     >
-      {busy ? (
-        <ActivityIndicator color={tokens.color.accentContrast} />
-      ) : (
-        <Text style={[styles.primaryButtonLabel, compact && styles.primaryButtonLabelCompact]}>
-          {label}
-        </Text>
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.primaryButton,
+            fullWidth && styles.buttonPillFullWidth,
+            pressed && styles.primaryButtonPressed,
+            pressFill(pressed, reduceMotion),
+          ]}
+        >
+          {busy ? (
+            <ActivityIndicator size="small" color={tokens.color.accentContrast} />
+          ) : (
+            <Text style={styles.primaryButtonLabel}>{label}</Text>
+          )}
+        </View>
       )}
     </Pressable>
   );
@@ -230,17 +236,26 @@ export function ButtonRow({ children }: { children: ReactNode }) {
   return <View style={styles.buttonRow}>{children}</View>;
 }
 
+/** Row pill text: a long department name shortens for display only; the data keeps the full name. */
+const PILL_DISPLAY: Record<string, string> = { 'Health & Beauty': 'Health' };
+function pillDisplay(pill: string): string {
+  return PILL_DISPLAY[pill] ?? pill;
+}
+
 export function SecondaryButton({
   label,
   onPress,
   disabled = false,
   fullWidth = false,
+  accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   /** Stretch to the parent's width instead of hugging the label. See `PrimaryButton`. */
   fullWidth?: boolean;
+  /** A fuller accessible name when the visible label is short. See `PrimaryButton`. */
+  accessibilityLabel?: string;
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
@@ -249,29 +264,118 @@ export function SecondaryButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.secondaryButton,
+        styles.buttonTarget,
         fullWidth ? styles.buttonFullWidth : styles.buttonContent,
-        pressed && styles.secondaryButtonPressed,
-        pressScaleFill(pressed, reduceMotion),
-        disabled && styles.secondaryButtonDisabled,
+        pressScale(pressed, reduceMotion),
         disabled && styles.buttonInactive,
       ]}
     >
       {({ pressed }) => (
-        <Text
+        <View
           style={[
-            styles.secondaryButtonLabel,
-            pressed && styles.accentFilledLabel,
+            styles.secondaryButton,
+            fullWidth && styles.buttonPillFullWidth,
+            pressed && styles.secondaryButtonPressed,
+            disabled && styles.secondaryButtonDisabled,
             pressFill(pressed, reduceMotion),
           ]}
         >
-          {label}
-        </Text>
+          <Text
+            style={[
+              styles.secondaryButtonLabel,
+              pressed && styles.accentFilledLabel,
+              pressFill(pressed, reduceMotion),
+            ]}
+          >
+            {label}
+          </Text>
+        </View>
       )}
+    </Pressable>
+  );
+}
+
+/**
+ * The one chip (#245 slice 4b): the Item location picker's chips and the History filter chip.
+ * Same split as the buttons: the outer Pressable is the 44pt hit box (`minHeight`, never a
+ * fixed height, so a long label wraps instead of clipping) and scales; the inner View is the
+ * drawn pill (36pt minimum). Colours come from `chipTone`: rest is surface with a border ring,
+ * `selected` is the accent wash and accent ring, pressed is the accent fill. A selected chip
+ * must also carry a glyph (`leading` check) so state is never colour alone.
+ *
+ * `leading` and `trailing` are render props taking the glyph colour, so the glyph recolours
+ * when the pill fills on press. `expanded` is only for a chip that folds something open (the
+ * picker's Aisle chip); leave it out otherwise. `keepFocus` is deliberately not offered:
+ * no chip sits beside a "keep typing" field.
+ */
+export function Chip({
+  label,
+  onPress,
+  selected = false,
+  disabled = false,
+  expanded,
+  accessibilityLabel,
+  leading,
+  trailing,
+}: {
+  label: string;
+  onPress: () => void;
+  selected?: boolean;
+  disabled?: boolean;
+  expanded?: boolean;
+  accessibilityLabel?: string;
+  leading?: (color: string) => ReactNode;
+  trailing?: (color: string) => ReactNode;
+}) {
+  const tokens = useTheme();
+  const styles = useMemo(() => createStyles(tokens), [tokens]);
+  const reduceMotion = useReduceMotion();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      {...expandableA11y(expanded, disabled)}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chipTarget,
+        pressScale(pressed, reduceMotion),
+        disabled && styles.buttonInactive,
+      ]}
+    >
+      {({ pressed }) => {
+        const tone = chipTone({ selected, pressed });
+        return (
+          <View
+            style={[
+              styles.chip,
+              {
+                backgroundColor: tokens.color[tone.background],
+                borderColor: tokens.color[tone.border],
+              },
+              pressFill(pressed, reduceMotion),
+            ]}
+          >
+            {leading ? leading(tokens.color[tone.glyph]) : null}
+            <Text
+              style={[
+                styles.chipLabel,
+                { color: tokens.color[tone.label] },
+                pressFill(pressed, reduceMotion),
+              ]}
+            >
+              {label}
+            </Text>
+            {trailing ? trailing(tokens.color[tone.glyph]) : null}
+          </View>
+        );
+      }}
     </Pressable>
   );
 }
@@ -391,25 +495,27 @@ export function Row({
 
 /**
  * A list as one row (#89): the name on one line, a quieter secondary line beneath it
- * (store and progress, see `listSecondaryText` in lists.ts), and a trailing slot (the
- * scope icon). `Row` speaks only its `label`, so a row with a second line and an icon
- * needs its own accessible name: `accessibilityLabel` carries the whole sentence (for
- * example "Weekly shop, Countdown Ponsonby, 3 of 12, Shared with Smiths").
+ * (store and progress, see `listSecondaryText` in lists.ts), and an optional `actions` slot
+ * (the Duplicate and Bin circles on the Lists screen). `Row` speaks only its `label`, so a
+ * row with a second line needs its own accessible name: `accessibilityLabel` carries the
+ * whole sentence (for example "Weekly shop, Countdown Ponsonby, 3 of 12").
  *
- * Always a button: every list row opens its list. Composed beside `Row` rather than
+ * The text column is the button: every list row opens its list. `actions` sit beside it
+ * as a sibling, never inside the Pressable (nested buttons cause hydration warnings, see
+ * docs/lessons.md), so tapping a circle never opens the list. Composed beside `Row` rather than
  * widening `Row` for two callers (conventions: shared primitives are not widened for
  * one caller).
  */
 export function ListSummaryRow({
   name,
   secondary,
-  trailing,
+  actions,
   onPress,
   accessibilityLabel,
 }: {
   name: string;
   secondary: string;
-  trailing?: ReactNode;
+  actions?: ReactNode;
   onPress: () => void;
   accessibilityLabel: string;
 }) {
@@ -417,22 +523,72 @@ export function ListSummaryRow({
   const styles = useMemo(() => createStyles(tokens), [tokens]);
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-    >
-      <View style={styles.summaryText}>
-        <Text numberOfLines={1} style={styles.summaryName}>
-          {name}
+    <View style={[styles.row, styles.summaryRow]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        onPress={onPress}
+        style={({ pressed }) => [styles.summaryPress, pressed && styles.rowPressed]}
+      >
+        <View style={styles.summaryText}>
+          <Text numberOfLines={1} style={styles.summaryName}>
+            {name}
+          </Text>
+          <Text numberOfLines={1} style={styles.summarySecondary}>
+            {secondary}
+          </Text>
+        </View>
+      </Pressable>
+      {actions}
+    </View>
+  );
+}
+
+/**
+ * The one folding header (#245 slice 4b): Lists Shared and Personal, History "Not bought"
+ * and the Store catalog's groups. The heading element wraps the button so heading navigation
+ * still finds it (`heading={false}` opts out where the header sits inside a pop-up). The
+ * title is one line, an optional `marker` (the catalog's pending-correction dot) follows it,
+ * then the count and the chevron. `accessibilityLabel` is the spoken name when the visible
+ * text is not enough. Pressed is opacity only, as on every row (#156).
+ */
+export function DisclosureRow({
+  title,
+  count,
+  expanded,
+  onPress,
+  accessibilityLabel,
+  marker,
+  heading = true,
+}: {
+  title: string;
+  count: number;
+  expanded: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  marker?: ReactNode;
+  heading?: boolean;
+}) {
+  const tokens = useTheme();
+  const styles = useMemo(() => createStyles(tokens), [tokens]);
+
+  return (
+    <View accessibilityRole={heading ? 'header' : undefined}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        {...expandableA11y(expanded, false)}
+        onPress={onPress}
+        style={({ pressed }) => [styles.disclosure, pressed && styles.disclosurePressed]}
+      >
+        <Text numberOfLines={1} style={styles.disclosureTitle}>
+          {title}
         </Text>
-        <Text numberOfLines={1} style={styles.summarySecondary}>
-          {secondary}
-        </Text>
-      </View>
-      {trailing}
-    </Pressable>
+        {marker}
+        <Text style={styles.disclosureCount}>{count}</Text>
+        <ChevronIcon expanded={expanded} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -566,21 +722,35 @@ export function IconButton({
 }
 
 /**
- * The ringed circle for header controls (#157): the back circle, and the close circle for
- * dialogs. Settings is an item in the bottom pill (`BottomNav`), not a circle. Unlike `IconButton`, which has no ring at rest, this one
- * always shows a hairline ring on the surface colour, as the HS site's header controls do.
- * Same 44pt hit box with a 36pt circle inside; press feedback (scale, accent fill) comes
- * only from `motion.ts`, and focus never fills (keyboard focus keeps the ring).
+ * The ringed circle family (#157, #245): the back, close, add, tick and confirm-pair
+ * circles all build on it. Settings is an item in the bottom pill (`BottomNav`), not a
+ * circle. Unlike `IconButton`, which has no ring at rest, this one always shows a
+ * hairline ring on the surface colour, as the HS site's header controls do. Same 44pt hit
+ * box with a 36pt circle inside; press feedback (scale, accent fill) comes only from
+ * `motion.ts`, and focus never fills (keyboard focus keeps the ring). `tone="negative"`
+ * (permanent actions) takes the negative ring and glyph at rest; pressed looks the same
+ * as neutral.
  */
 export function HeaderCircleButton({
   icon,
   accessibilityLabel,
   onPress,
+  disabled = false,
+  busy = false,
+  keepFocus = false,
+  tone = 'neutral',
 }: {
+  /** Neutral by default; negative marks a permanent action. */
+  tone?: 'neutral' | 'negative';
   /** Draws the glyph; receives the colour for the current press state. */
   icon: (color: string) => ReactNode;
   accessibilityLabel: string;
   onPress: () => void;
+  disabled?: boolean;
+  /** Exposed to assistive tech as `busy`; the caller still passes `disabled` to block taps. */
+  busy?: boolean;
+  /** Web only: stop the tap shifting focus off a neighbouring field; see `PrimaryButton`. */
+  keepFocus?: boolean;
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
@@ -590,21 +760,110 @@ export function HeaderCircleButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled, busy }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.touchTarget, pressScale(pressed, reduceMotion)]}
+      {...(keepFocus && Platform.OS === 'web'
+        ? { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() }
+        : null)}
+      style={({ pressed }) => [
+        styles.touchTarget,
+        pressScale(pressed, reduceMotion),
+        disabled && styles.buttonInactive,
+      ]}
     >
       {({ pressed }) => (
         <View
           style={[
             styles.headerCircle,
+            tone === 'negative' && styles.headerCircleNegative,
             pressed && styles.accentFilledSurface,
             pressFill(pressed, reduceMotion),
           ]}
         >
-          {icon(pressed ? tokens.color.accentContrast : tokens.color.textPrimary)}
+          {icon(
+            pressed
+              ? tokens.color.accentContrast
+              : tone === 'negative'
+                ? tokens.color.negative
+                : tokens.color.textPrimary,
+          )}
         </View>
       )}
     </Pressable>
+  );
+}
+
+/**
+ * The add circle (#245): the ringed circle-plus, same family as the back and close circles.
+ * Used only where it adds one more of something to a list already in view (add an item
+ * beside the add field). `busy` swaps
+ * the plus for a spinner in the same 36pt circle so the layout never shifts. Pair with an
+ * `accessibilityLabel`.
+ */
+export function AddCircle({
+  accessibilityLabel,
+  onPress,
+  busy = false,
+  disabled = false,
+  keepFocus = false,
+}: {
+  accessibilityLabel: string;
+  onPress: () => void;
+  busy?: boolean;
+  disabled?: boolean;
+  /** See `PrimaryButton`: for a button beside a keep-typing composer field. */
+  keepFocus?: boolean;
+}) {
+  return (
+    <HeaderCircleButton
+      icon={(color) =>
+        busy ? <ActivityIndicator color={color} size="small" /> : <PlusIcon color={color} />
+      }
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      disabled={busy || disabled}
+      busy={busy}
+      keepFocus={keepFocus}
+    />
+  );
+}
+
+/**
+ * The tick circle (#245): save, create or confirm, the right-hand half of every confirm
+ * pair and the lone accept control on a proposed item location. Same family as the add
+ * circle; `busy` swaps the tick for a spinner in the same 36pt circle. `destructive`
+ * gives it the negative ring and glyph for a permanent action. Pair with an
+ * `accessibilityLabel` that names the action, since the circle carries no text.
+ */
+export function TickCircle({
+  accessibilityLabel,
+  onPress,
+  busy = false,
+  disabled = false,
+  destructive = false,
+  keepFocus = false,
+}: {
+  accessibilityLabel: string;
+  onPress: () => void;
+  busy?: boolean;
+  disabled?: boolean;
+  destructive?: boolean;
+  /** See `PrimaryButton`: for a button beside a keep-typing composer field. */
+  keepFocus?: boolean;
+}) {
+  return (
+    <HeaderCircleButton
+      icon={(color) =>
+        busy ? <ActivityIndicator color={color} size="small" /> : <TickIcon color={color} />
+      }
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      disabled={busy || disabled}
+      busy={busy}
+      tone={destructive ? 'negative' : 'neutral'}
+      keepFocus={keepFocus}
+    />
   );
 }
 
@@ -619,10 +878,12 @@ export function HeaderCircleButton({
  * checkbox circle that ticks, and the name, which opens rename. Either way the pill, pin
  * and "×" are *siblings*, never nested inside a tick target — `CheckTarget`'s own doc
  * comment names the two-touchables-react-to-one-tap anti-pattern this avoids. The pill is
- * display only. It ellipsis-truncates at 40% of the row so a long section name can't
- * crowd out the item name, and it is right-aligned so pills of different widths still
- * end at the same edge and aisle changes read as a column. Neutral on purpose: `accent`
- * stays reserved for actions.
+ * display only. It is one line (ellipsis past the cap) and capped at 40% of the row, or about
+ * a quarter beside a stepper, so a long section name can't crowd out the item name and every
+ * row keeps one height. "Health & Beauty" shows as "Health" (`pillDisplay`, display only).
+ * It is right-aligned so pills of different widths still end at the same edge and aisle
+ * changes read as a column.
+ * Neutral on purpose: `accent` stays reserved for actions.
  *
  * `editor` replaces the whole line while a row is being edited (see `InlineRowEditor`)
  * so the row *becomes* the editor rather than growing a stacked form beneath it.
@@ -765,8 +1026,13 @@ export function CompactItemRow({
                 {checked ? <Text style={styles.checkGlyph}>✓</Text> : null}
               </View>
               <Text
-                numberOfLines={2}
-                style={[styles.compactName, checked && styles.checkRowLabelChecked]}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[
+                  styles.compactName,
+                  styles.compactNameShopping,
+                  checked && styles.checkRowLabelChecked,
+                ]}
               >
                 {name}
               </Text>
@@ -776,7 +1042,7 @@ export function CompactItemRow({
           {pill ? (
             <View style={[styles.compactPill, stepper ? styles.compactPillWithStepper : null]}>
               <Text numberOfLines={1} ellipsizeMode="tail" style={styles.compactPillLabel}>
-                {pill}
+                {pillDisplay(pill)}
               </Text>
             </View>
           ) : null}
@@ -803,7 +1069,7 @@ export function CompactItemRow({
 
           {onRemove && removeLabel ? (
             <IconButton
-              glyph="×"
+              icon={(color) => <CloseIcon color={color} />}
               accessibilityLabel={removeLabel}
               onPress={onRemove}
               disabled={removeDisabled}
@@ -893,11 +1159,12 @@ export function QuantityControl({
 
 /**
  * The line a `CompactItemRow` shows (via its `editor` slot) while its quantity is being
- * changed (#111): the item name (muted, one line), "−", the number, "+", and Done. Same
- * row-becomes-editor pattern as `InlineRowEditor` and `RowConfirm`, one row tall, no
- * field and no keyboard. "−" at 2 goes to 1 and the editor stays open; only Done closes
- * it. "−" is disabled at 1 and "+" at `max`. The steppers are never busy-disabled: each
- * tap is its own relative write and none may be dropped (see `useQuantityStepper`).
+ * changed (#111): the item name (muted, one line), "−", the number, "+", and the tick
+ * (Done). Same row-becomes-editor pattern as `InlineRowEditor` and `RowConfirm`, one row
+ * tall, no field and no keyboard. "−" at 2 goes to 1 and the editor stays open; only Done
+ * closes it. "−" is disabled at 1 and "+" at `max`. The steppers are never
+ * busy-disabled: each tap is its own relative write and none may be dropped (see
+ * `useQuantityStepper`).
  */
 export function QuantityEditor({
   name,
@@ -919,7 +1186,6 @@ export function QuantityEditor({
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
-  const reduceMotion = useReduceMotion();
 
   return (
     <View style={styles.quantityEditor}>
@@ -941,42 +1207,19 @@ export function QuantityEditor({
         onPress={onIncrement}
         disabled={disabled || quantity >= max}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Done"
-        onPress={onDone}
-        style={({ pressed }) => [
-          styles.rowConfirmButton,
-          pressed && styles.accentFilledSurface,
-          pressScaleFill(pressed, reduceMotion),
-        ]}
-      >
-        {({ pressed }) => (
-          <Text
-            style={[
-              styles.rowConfirmAction,
-              pressed && styles.accentFilledLabel,
-              pressFill(pressed, reduceMotion),
-            ]}
-          >
-            Done
-          </Text>
-        )}
-      </Pressable>
+      <TickCircle accessibilityLabel="Done" onPress={onDone} />
     </View>
   );
 }
 
 /**
  * The line a `CompactItemRow` shows (via its `confirm` slot) after "×" is tapped (#102):
- * "Remove {item}?" in muted text, Cancel on the left, Remove on the far right where the
- * "×" was, so the second tap lands under the first. In-flow, one row tall, no field and
- * no `autoFocus`: nothing here opens the keyboard, which is the point, because a tap
- * that closes the keyboard and shifts the layout is the leading guess for #102.
- *
- * Remove is accent-filled text on a `minTouchTarget` box, and the word carries the
- * meaning, not the colour. Its own component rather than `Confirm` (a full card) or
- * `PrimaryButton` (a second primary on screen would break the one-accent rule).
+ * "Remove {item}?" in muted text, then the shared `ConfirmActions` pair (#245): X, and the
+ * tick on the far right where the "×" was, so the second tap lands under the first.
+ * In-flow, one row tall, no field and no `autoFocus`: nothing here opens the keyboard,
+ * which is the point, because a tap that closes the keyboard and shifts the layout is the
+ * leading guess for #102. `confirmLabel` is the tick's accessible name and must differ
+ * from the row's own "×" label ("Confirm remove {item}").
  */
 export function RowConfirm({
   message,
@@ -993,75 +1236,28 @@ export function RowConfirm({
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
-  const reduceMotion = useReduceMotion();
 
   return (
     <View accessibilityRole="alert" style={styles.rowConfirm}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Cancel"
-        accessibilityState={{ disabled: busy }}
-        disabled={busy}
-        onPress={onCancel}
-        style={({ pressed }) => [
-          styles.rowConfirmButton,
-          pressed && styles.accentFilledSurface,
-          pressScaleFill(pressed, reduceMotion),
-          busy && styles.buttonInactive,
-        ]}
-      >
-        {({ pressed }) => (
-          <Text
-            style={[
-              styles.rowConfirmCancel,
-              pressed && styles.accentFilledLabel,
-              pressFill(pressed, reduceMotion),
-            ]}
-          >
-            Cancel
-          </Text>
-        )}
-      </Pressable>
       <Text numberOfLines={2} style={styles.rowConfirmMessage}>
         {message}
       </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={confirmLabel}
-        accessibilityState={{ disabled: busy, busy }}
-        disabled={busy}
-        onPress={onConfirm}
-        style={({ pressed }) => [
-          styles.rowConfirmButton,
-          pressed && styles.accentFilledSurface,
-          pressScaleFill(pressed, reduceMotion),
-          busy && styles.buttonInactive,
-        ]}
-      >
-        {({ pressed }) =>
-          busy ? (
-            <ActivityIndicator color={tokens.color.accent} />
-          ) : (
-            <Text
-              style={[
-                styles.rowConfirmAction,
-                pressed && styles.accentFilledLabel,
-                pressFill(pressed, reduceMotion),
-              ]}
-            >
-              {confirmLabel}
-            </Text>
-          )
-        }
-      </Pressable>
+      <ConfirmActions
+        confirmLabel={confirmLabel}
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+        busy={busy}
+      />
     </View>
   );
 }
 
 /**
- * The editor a `CompactItemRow` turns into: a small field with ✓ and ✕ beside it,
- * replacing the stacked Field + Save + Cancel blocks. `busy` freezes the whole line
- * while a write is in flight, so neither button can double-submit.
+ * The in-row editor: a small field with the shared `ConfirmActions` pair beside it, X
+ * (cancel) on the left and tick (save) on the right (#245). Used by `CompactItemRow`'s
+ * rename and by `ListNameHeading`. No `keepFocus`: a rename closes on submit, so there is
+ * no keep-typing field to protect. `busy` freezes the whole line while a write is in
+ * flight, so neither button can double-submit.
  */
 export function InlineRowEditor({
   value,
@@ -1105,13 +1301,13 @@ export function InlineRowEditor({
           blurOnSubmit={false}
           style={styles.inlineInput}
         />
-        <IconButton
-          glyph="✓"
-          accessibilityLabel="Save"
-          onPress={onSubmit}
-          disabled={busy || submitDisabled}
+        <ConfirmActions
+          confirmLabel="Save"
+          onConfirm={onSubmit}
+          onCancel={onCancel}
+          busy={busy}
+          confirmDisabled={busy || submitDisabled}
         />
-        <IconButton glyph="✕" accessibilityLabel="Cancel" onPress={onCancel} disabled={busy} />
       </View>
     </View>
   );
@@ -1119,52 +1315,39 @@ export function InlineRowEditor({
 
 /**
  * The second line a `CompactItemRow` shows (via its `footer` slot) when someone has
- * proposed a new location for the item: small muted "Proposed: X" and a compact
- * text-style Confirm on its right (#78). Only rendered on affected rows, so everyday
- * rows stay one line. Inset to the row's text edge, like the divider.
+ * proposed a new location for the item: small muted "Proposed: X" and a single neutral
+ * tick circle on its right (#78, #245) that accepts it. Only rendered on affected rows,
+ * so everyday rows stay one line. Inset to the row's text edge, like the divider.
  *
- * Confirm is text-styled rather than a `PrimaryButton`: it's a per-row secondary
- * action, and accent colour is what marks it as tappable. The Pressable is a real
- * `minTouchTarget` tall (not `hitSlop`, which react-native-web 0.21 ignores) and
- * cancelled out with negative margins so the line keeps its compact height — see
- * `pendingConfirm` for why the extra height leans downward. Honest caveat: the box
- * overhangs ~7px into the next row, whose own controls paint later and win hit-testing
- * there, so the effective target is ~36px where a row follows and the full 44px only on
- * the last row.
+ * The line is a real `minTouchTarget` tall (not `hitSlop`, which react-native-web 0.21
+ * ignores), so a row with a pending proposal grows by about 20pt and the tick never
+ * overlaps the next row. No X: there is nothing to cancel, a proposal stays until it is
+ * accepted or outvoted.
  */
 export function PendingCorrectionLine({
   proposedSection,
+  itemName,
   onConfirm,
   busy = false,
 }: {
   proposedSection: string;
+  itemName: string;
   onConfirm: () => void;
   busy?: boolean;
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
-  const reduceMotion = useReduceMotion();
 
   return (
     <View style={styles.pendingLine}>
       <Text numberOfLines={2} style={styles.pendingLabel}>
         {`Proposed: ${proposedSection}`}
       </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Confirm new item location ${proposedSection}`}
-        accessibilityState={{ disabled: busy }}
-        disabled={busy}
+      <TickCircle
+        accessibilityLabel={acceptLocationLabel(itemName)}
         onPress={onConfirm}
-        style={({ pressed }) => [
-          styles.pendingConfirm,
-          pressed && styles.pendingConfirmPressed,
-          pressScale(pressed, reduceMotion),
-          busy && styles.buttonInactive,
-        ]}
-      >
-        <Text style={styles.pendingConfirmLabel}>Confirm</Text>
-      </Pressable>
+        busy={busy}
+      />
     </View>
   );
 }
@@ -1209,8 +1392,10 @@ export function EmptyState({
  * verified anything on — the call is a silent no-op. A confirmation that silently
  * does not appear is worse than none, because the code reads as if it asked.
  *
- * The confirm action reuses PrimaryButton. Cartel has one accent and therefore one
- * primary action; while this card is on screen, this is it.
+ * The sentence, then `ConfirmActions`: a right-aligned X (cancel) and tick (confirm) pair
+ * (#245). `confirmLabel` is the tick's accessible name ("Confirm remove list"), since the circle
+ * carries no text; it differs from the label of the circle that opened the panel ("Remove list"), so
+ * VoiceOver never hears the same name twice. `destructive` tints the tick for a permanent action.
  */
 export function Confirm({
   message,
@@ -1218,28 +1403,99 @@ export function Confirm({
   onConfirm,
   onCancel,
   busy = false,
+  destructive = false,
 }: {
   message: string;
   confirmLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
   busy?: boolean;
+  destructive?: boolean;
+}) {
+  return (
+    <View accessibilityRole="alert">
+      <Card>
+        <Body>{message}</Body>
+        <ConfirmActions
+          confirmLabel={confirmLabel}
+          onConfirm={onConfirm}
+          onCancel={onCancel}
+          busy={busy}
+          destructive={destructive}
+        />
+      </Card>
+    </View>
+  );
+}
+
+/**
+ * The X and tick circle pair that closes every confirm panel and form dialog (#245): X
+ * (cancel) on the left, tick (confirm) on the right, right-aligned, each a 44pt target
+ * around a 36pt circle with a full accessible name. "Cancel" is fixed copy: the one word a
+ * reader never has to read twice. `destructive` gives the tick the negative ring and glyph;
+ * the X stays neutral. `extraAction` is a third choice an icon cannot carry (Finish
+ * shopping's "Continue at another store", shown as "Another store" with the full accessible
+ * name): a neutral pill on the same right-aligned row, before the pair; if the label ever
+ * cannot fit it wraps rather than pushing the pair down. No `alignSelf` or
+ * margins, so the parent decides where it sits. `confirmDisabled` blocks only the tick;
+ * `keepFocus` is for a pair beside a keep-typing field (see `PrimaryButton`).
+ */
+export function ConfirmActions({
+  confirmLabel,
+  onConfirm,
+  onCancel,
+  busy = false,
+  confirmDisabled = false,
+  destructive = false,
+  keepFocus = false,
+  extraAction,
+}: {
+  confirmLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  busy?: boolean;
+  confirmDisabled?: boolean;
+  destructive?: boolean;
+  keepFocus?: boolean;
+  extraAction?: {
+    label: string;
+    onPress: () => void;
+    disabled?: boolean;
+    accessibilityLabel?: string;
+  };
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
 
   return (
-    <View accessibilityRole="alert">
-      <Card>
-        <Body>{message}</Body>
-        <View style={styles.confirmActions}>
-          <PrimaryButton label={confirmLabel} onPress={onConfirm} busy={busy} fullWidth />
-          {/* Fixed copy, unlike every other label in this file. "Cancel" is the one
-              word a reader never has to read twice, and a configurable version only
-              invites each caller to invent its own way of saying nothing happened. */}
-          <SecondaryButton label="Cancel" onPress={onCancel} disabled={busy} />
+    <View style={extraAction ? styles.confirmActionsRow : null}>
+      {extraAction ? (
+        <View style={styles.confirmActionsExtra}>
+          <SecondaryButton
+            label={extraAction.label}
+            onPress={extraAction.onPress}
+            disabled={busy || extraAction.disabled}
+            accessibilityLabel={extraAction.accessibilityLabel}
+          />
         </View>
-      </Card>
+      ) : null}
+      <View style={[styles.confirmActionsPair, extraAction ? styles.confirmActionsPairFixed : null]}>
+        <HeaderCircleButton
+          icon={(color) => <CloseIcon color={color} />}
+          accessibilityLabel="Cancel"
+          onPress={onCancel}
+          disabled={busy}
+          keepFocus={keepFocus}
+        />
+        <TickCircle
+          accessibilityLabel={confirmLabel}
+          onPress={onConfirm}
+          busy={busy}
+          disabled={confirmDisabled}
+          destructive={destructive}
+          keepFocus={keepFocus}
+        />
+      </View>
     </View>
   );
 }
@@ -1281,7 +1537,7 @@ export function Banner({ message }: { message: string }) {
       <Text style={styles.bannerGlyph}>✓</Text>
       <Text style={styles.bannerText}>{message}</Text>
       <IconButton
-        glyph="×"
+        icon={(color) => <CloseIcon color={color} />}
         accessibilityLabel="Dismiss confirmation"
         onPress={() => setDismissed(true)}
       />
@@ -1446,10 +1702,6 @@ export function Select<T extends string>({
   );
 }
 
-// Height the `PendingCorrectionLine` row occupied before its Confirm target was
-// enlarged (13px caption + 2 * space.xs vertical padding, rounded).
-const PENDING_LINE_HEIGHT = 24;
-
 // The visible circle of an `IconButton`, inside its 44pt hit box.
 const ICON_CIRCLE_SIZE = 36;
 
@@ -1508,19 +1760,69 @@ function createStyles(tokens: Tokens) {
       gap: tokens.space.sm,
       ...tokens.elevation.card,
     },
+    chipTarget: {
+      flexShrink: 1,
+      minWidth: 0,
+      minHeight: tokens.minTouchTarget,
+      justifyContent: 'center',
+      borderRadius: tokens.radius.pill,
+    },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: tokens.space.xs,
+      minHeight: tokens.control.pillHeight,
+      paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.xs,
+      borderRadius: tokens.radius.pill,
+      borderWidth: 1,
+    },
+    chipLabel: {
+      flexShrink: 1,
+      fontSize: tokens.fontSize.control,
+      fontWeight: '600',
+    },
+    disclosure: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: tokens.space.sm,
+      minHeight: tokens.minTouchTarget,
+    },
+    disclosurePressed: {
+      opacity: 0.7,
+    },
+    disclosureTitle: {
+      flex: 1,
+      fontSize: tokens.fontSize.body,
+      fontWeight: '600',
+      color: tokens.color.textPrimary,
+    },
+    disclosureCount: {
+      fontSize: tokens.fontSize.body,
+      color: tokens.color.textSecondary,
+      fontVariant: ['tabular-nums'],
+    },
+    // The outer Pressable is the 44pt hit box; the pill inside is drawn 36pt (#245 slice 3c).
+    buttonTarget: {
+      minHeight: tokens.minTouchTarget,
+      justifyContent: 'center',
+      borderRadius: tokens.radius.pill,
+    },
     primaryButton: {
       backgroundColor: tokens.color.accent,
       borderRadius: tokens.radius.pill,
-      minHeight: tokens.minTouchTarget,
+      minHeight: tokens.control.pillHeight,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: tokens.space.lg,
+      paddingHorizontal: tokens.control.pillPaddingX,
     },
     buttonContent: {
       alignSelf: 'flex-start',
     },
     buttonFullWidth: {
       alignSelf: 'stretch',
+    },
+    buttonPillFullWidth: {
       // Less side padding than the content-sized pill, so a label fits in a half-width slot (#213).
       paddingHorizontal: tokens.space.sm,
     },
@@ -1530,31 +1832,24 @@ function createStyles(tokens: Tokens) {
       alignItems: 'flex-start',
       gap: tokens.space.sm,
     },
-    primaryButtonCompact: {
-      width: tokens.minTouchTarget,
-      paddingHorizontal: 0,
-    },
     primaryButtonPressed: {
       backgroundColor: tokens.color.accentPressed,
     },
     primaryButtonLabel: {
       color: tokens.color.accentContrast,
-      fontSize: tokens.fontSize.body,
+      fontSize: tokens.fontSize.control,
+      textAlign: 'center',
       fontWeight: '600',
-    },
-    primaryButtonLabelCompact: {
-      fontSize: tokens.fontSize.title,
-      lineHeight: tokens.fontSize.title,
     },
     secondaryButton: {
       borderRadius: tokens.radius.pill,
       borderWidth: 1,
       borderColor: tokens.color.border,
       backgroundColor: tokens.color.surface,
-      minHeight: tokens.minTouchTarget,
+      minHeight: tokens.control.pillHeight,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: tokens.space.lg,
+      paddingHorizontal: tokens.control.pillPaddingX,
     },
     secondaryButtonPressed: {
       backgroundColor: tokens.color.accent,
@@ -1576,7 +1871,8 @@ function createStyles(tokens: Tokens) {
     },
     secondaryButtonLabel: {
       color: tokens.color.textPrimary,
-      fontSize: tokens.fontSize.body,
+      fontSize: tokens.fontSize.control,
+      textAlign: 'center',
       fontWeight: '600',
     },
     buttonInactive: {
@@ -1640,6 +1936,19 @@ function createStyles(tokens: Tokens) {
     },
     // ListSummaryRow's name-over-secondary column. `rowLabel` is `flex: 1` so it
     // fills a plain row; the name here has its own style so it can't grow vertically.
+    summaryRow: {
+      paddingHorizontal: 0,
+      paddingRight: tokens.space.sm,
+      gap: tokens.space.sm,
+    },
+    summaryPress: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: tokens.minTouchTarget,
+      justifyContent: 'center',
+      paddingHorizontal: tokens.space.md,
+      borderRadius: tokens.radius.md,
+    },
     summaryText: {
       flex: 1,
       paddingVertical: tokens.space.xs,
@@ -1686,6 +1995,11 @@ function createStyles(tokens: Tokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // Destructive tone (#245): the ring takes the negative colour at rest. Listed before the
+    // pressed styles so a press still gets the accent ring.
+    headerCircleNegative: {
+      borderColor: tokens.color.negative,
+    },
     checkCircle: {
       width: tokens.space.lg,
       height: tokens.space.lg,
@@ -1728,6 +2042,7 @@ function createStyles(tokens: Tokens) {
     },
     compactCheck: {
       flex: 1,
+      minWidth: 0, // lets the name Pressable shrink so the one-line name ellipsises on web
       flexDirection: 'row',
       alignItems: 'center',
       gap: tokens.space.md,
@@ -1749,6 +2064,11 @@ function createStyles(tokens: Tokens) {
       minHeight: 52,
       justifyContent: 'center',
       paddingVertical: tokens.space.sm,
+    },
+    // Shopping Mode (#245 slice 4d): one line, and `minWidth: 0` lets the flex child shrink
+    // below its text so the ellipsis shows instead of pushing the pill and stepper out.
+    compactNameShopping: {
+      minWidth: 0,
     },
     compactName: {
       flex: 1,
@@ -1779,24 +2099,6 @@ function createStyles(tokens: Tokens) {
       fontSize: tokens.fontSize.caption,
       lineHeight: tokens.fontSize.caption * 1.5,
       color: tokens.color.textSecondary,
-    },
-    rowConfirmButton: {
-      minHeight: tokens.minTouchTarget,
-      minWidth: tokens.minTouchTarget,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: tokens.space.sm,
-      borderRadius: tokens.radius.pill,
-    },
-    rowConfirmCancel: {
-      fontSize: tokens.fontSize.caption,
-      fontWeight: '600',
-      color: tokens.color.textSecondary,
-    },
-    rowConfirmAction: {
-      fontSize: tokens.fontSize.body,
-      fontWeight: '600',
-      color: tokens.color.accent,
     },
     // QuantityControl chip (#111): the Pressable is the 44pt box, the chip is drawn smaller.
     quantityChipTarget: {
@@ -1848,19 +2150,21 @@ function createStyles(tokens: Tokens) {
       borderWidth: 1,
       borderColor: tokens.color.border,
       paddingHorizontal: tokens.space.sm,
-      paddingVertical: 2,
+      paddingVertical: tokens.space.xs,
     },
     // With a quantity control on the line the pill gives up room so the name keeps it.
     compactPillWithStepper: {
-      maxWidth: '30%',
+      maxWidth: '24%',
     },
     compactPillLabel: {
       fontSize: tokens.fontSize.caption,
       color: tokens.color.textSecondary,
+      textAlign: 'center',
     },
     pendingLine: {
       flexDirection: 'row',
       alignItems: 'center',
+      minHeight: tokens.minTouchTarget,
       gap: tokens.space.sm,
       // Text edge of a CompactItemRow (circle 24 + gap 16), matching compactDivider.
       paddingLeft: tokens.space.lg + tokens.space.md,
@@ -1870,29 +2174,6 @@ function createStyles(tokens: Tokens) {
       flex: 1,
       fontSize: tokens.fontSize.caption,
       color: tokens.color.textSecondary,
-    },
-    // 44pt touch target inside a ~24pt line. The extra height mostly goes *below* the
-    // line (into its bottom padding, the divider, and the next row, whose own controls
-    // paint later and win any overlap). Only `space.xs` extends upward — that is the
-    // gap under the pin and × in the row above, so Confirm can't steal its taps.
-    // `paddingBottom` re-centres the label on the 24pt line despite the lopsided box.
-    pendingConfirm: {
-      minHeight: tokens.minTouchTarget,
-      justifyContent: 'center',
-      paddingHorizontal: tokens.space.sm,
-      marginTop: -tokens.space.xs,
-      marginBottom: -(tokens.minTouchTarget - PENDING_LINE_HEIGHT - tokens.space.xs),
-      paddingBottom: tokens.minTouchTarget - PENDING_LINE_HEIGHT - 2 * tokens.space.xs,
-    },
-    // Opacity, not `rowPressed`'s background: the lopsided 44pt box would paint that
-    // over the divider and into the next row.
-    pendingConfirmPressed: {
-      opacity: 0.5,
-    },
-    pendingConfirmLabel: {
-      fontSize: tokens.fontSize.caption,
-      fontWeight: '600',
-      color: tokens.color.accent,
     },
     inlineEditor: {
       flex: 1,
@@ -1923,7 +2204,26 @@ function createStyles(tokens: Tokens) {
       paddingVertical: tokens.space.xl,
       gap: tokens.space.md,
     },
-    confirmActions: {
+    // ConfirmActions (#245): with an extra pill, pill and X/tick pair share one right-aligned
+    // row (the short label fits on one line); if it ever cannot, the pill shrinks and wraps
+    // and the pair never does.
+    confirmActionsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: tokens.space.sm,
+    },
+    confirmActionsExtra: {
+      flexShrink: 1,
+      minWidth: 0,
+    },
+    confirmActionsPairFixed: {
+      flexShrink: 0,
+    },
+    confirmActionsPair: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
       gap: tokens.space.sm,
     },
     banner: {

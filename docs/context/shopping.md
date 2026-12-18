@@ -7,7 +7,7 @@ The act of shopping: walking a store with a list, finishing the shop, and lookin
 ### In the store
 
 **Shopping Mode**:
-The screen opened by "Start shopping" on a list detail, where items are checked off in **Layout order** (built in #153, 0.0.63), with larger touch targets and type than the rest of the app. The add-item composer sits at the top, where attention is while shopping.
+The screen opened by "Start shopping" on a list detail, where items are checked off in **Layout order** (built in #153, 0.0.63), with larger touch targets and type than the rest of the app. The list's name is the heading at the top (tap it to rename, as on the list screen; built in draft PR #258, not on `main`). The add-item composer sits at the top, where attention is while shopping.
 _Avoid_: Trip mode, store mode
 
 **Route order**:
@@ -33,7 +33,7 @@ The anonymous, global record written on Finish shopping: the ordered, normalised
 _Avoid_: Shopping log, receipt
 
 **Finish shopping**:
-The confirm-gated button that ends a shop. It records the check-off record and a Shop history entry in one atomic step. The confirm offers two endings. **Done shopping** then resets the list for reuse: every item is unchecked and kept with its Quantity, nothing is removed. **Continue at another store** keeps the checks so bought items stay ticked; the store picker opens straight away (skippable, keeping the current store) and the user carries on, and the next finish records only the items checked since this one. Either way each store gets its own Shop history entry and check-off record. Lists are never archived. Finish is disabled when nothing is checked; when every check is already recorded it offers only **Reset list**. Done shopping lands on Home with a one-time "Shop recorded" confirmation (#103). **Continue at another store** keeps its in-flow "Shop recorded" banner on Shopping Mode while the picker opens; it lands on Home (same confirmation) only once a Store is picked or "Keep the current store" is tapped. Its ticks are kept, so the shop stays in progress on Home. Backing out of the picker returns to Shopping Mode with that banner and sets nothing for Home.
+The confirm-gated button that ends a shop. It records the check-off record and a Shop history entry in one atomic step. The confirm offers two endings. **Done shopping** then resets the list for reuse: every item is unchecked and kept with its Quantity, nothing is removed. **Continue at another store** (the pill's visible label is "Another store") keeps the checks so bought items stay ticked; the store picker opens straight away (skippable, keeping the current store) and the user carries on, and the next finish records only the items checked since this one. Either way each store gets its own Shop history entry and check-off record. Lists are never archived. Finish is disabled when nothing is checked; when every check is already recorded it offers only **Reset list**. Done shopping lands on Home with a one-time "Shop recorded" confirmation (#103). **Continue at another store** keeps its in-flow "Shop recorded" banner on Shopping Mode while the picker opens; it lands on Home (same confirmation) only once a Store is picked or "Keep the current store" is tapped. Its ticks are kept, so the shop stays in progress on Home. Backing out of the picker returns to Shopping Mode with that banner and sets nothing for Home.
 _Avoid_: Complete, checkout ("Done shopping" names only one of its two endings)
 
 **Reset list**:

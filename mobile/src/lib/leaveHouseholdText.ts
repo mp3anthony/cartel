@@ -41,7 +41,7 @@ export function leaveConfirmText(input: {
       heading: 'Leave and delete household?',
       body: `You're the only member, so leaving deletes ${what} for good. Your personal lists stay with you.`,
       copyLabel,
-      confirmLabel: 'Leave and delete',
+      confirmLabel: 'Leave and delete household',
     };
   }
 

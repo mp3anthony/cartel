@@ -34,57 +34,45 @@ export function ScopeIcon({
 
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={styles.circle}>
-      <Svg
-        width={GLYPH_SIZE}
-        height={GLYPH_SIZE}
-        viewBox="0 0 24 24"
-        fill="none"
-        accessible={false}
-        importantForAccessibility="no-hide-descendants"
-      >
-        {shared ? (
-          <>
-            <Path
-              d="M3 11.5L12 4l9 7.5"
-              stroke={tokens.color.textSecondary}
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-            <Path
-              d="M5.5 10v10h13V10"
-              stroke={tokens.color.textSecondary}
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          </>
-        ) : (
-          <>
-            <Circle
-              cx={12}
-              cy={8}
-              r={4}
-              stroke={tokens.color.textSecondary}
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-            <Path
-              d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"
-              stroke={tokens.color.textSecondary}
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          </>
-        )}
-      </Svg>
+      {shared ? <HouseGlyph color={tokens.color.textSecondary} /> : <PersonGlyph color={tokens.color.textSecondary} />}
     </View>
+  );
+}
+
+/**
+ * The house outline of a shared list. Decorative: the control or marker that holds it names
+ * the scope, so the `Svg` is hidden from assistive tech.
+ */
+export function HouseGlyph({ color, size = GLYPH_SIZE }: { color: string; size?: number }) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Path d="M3 11.5L12 4l9 7.5" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d="M5.5 10v10h13V10" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
+/** The person outline of a personal list. Decorative, like `HouseGlyph`. */
+export function PersonGlyph({ color, size = GLYPH_SIZE }: { color: string; size?: number }) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Circle cx={12} cy={8} r={4} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
   );
 }
 
