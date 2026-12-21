@@ -12,6 +12,7 @@
     ]
   },
   "enabledPlugins": {
-    "expo@claude-plugins-official": true
+    "expo@claude-plugins-official": true,
+    "private@toolkit": false
   }
 }
