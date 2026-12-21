@@ -14,7 +14,7 @@ The orchestrator is a pure decision-making partner. **Ant is not a software deve
 
 1. **Session start:** read `HANDOFF.md` and `CONTEXT-MAP.md`. Only fall back to the full `03-SPEC.md` if something is genuinely ambiguous. `01-CRD.md` is read once at spec creation, not reloaded in normal build work.
 2. **Scope check** (below).
-3. **Problem agreement:** the orchestrator interrogates the problem with Ant, agrees the outcome, and files the GitHub issue with a plain-language section: what the issue is for and what is being done. No test checklists for Ant on issues or PRs (an epic's plain progress list is allowed, see `epic-add`). Before filing, the orchestrator has an Investigator check `CONTEXT-MAP.md`, `docs/context/` and prior issues for earlier related work; if it was looked at before or relates to an older issue, the report is added to that issue as a comment, or the issue is reopened, instead of becoming a duplicate. This is the approval gate before any planning.
+3. **Problem agreement:** the orchestrator interrogates the problem with Ant, agrees the outcome, and files the GitHub issue with a plain-language section: what the issue is for and what is being done. No test checklists for Ant on issues or PRs (an epic's plain progress list is allowed, see Epics below). Before filing, the orchestrator has an Investigator check `CONTEXT-MAP.md`, `docs/context/` and prior issues for earlier related work; if it was looked at before or relates to an older issue, the report is added to that issue as a comment, or the issue is reopened, instead of becoming a duplicate. This is the approval gate before any planning.
 4. **Autonomous execution:** once the plan is approved, Investigator, Planner, Code Writer, Docs, without interrupting Ant, except on an escalation trigger.
 5. **PR and merge:** code goes on a branch and PR; after the independent review the orchestrator merges a clean PR itself or asks Ant first, per Review and merge approval below.
 6. **Wrap-up:** when asked, summarize progress into a clean commit, update the PR description, and rewrite `HANDOFF.md` (including exactly which ticket/section of `03-SPEC.md` was last active). `HANDOFF.md` holds where-we-left-off only; git history holds prior versions. Durable facts go to their home in the pointers in `CLAUDE.md`, never into `HANDOFF.md`. Also at wrap-up (since 2026-12-03): (a) for every issue closed, unblock any issue whose last open blocker it was (check "Blocked by #N" lines and GitHub's native blocked-by links); (b) check every issue the session touched still matches reality; (c) always check whether `CONTEXT-MAP.md` needs an update, and update it or say it was checked; (d) if a word in a request or issue is ambiguous, stop and align it with Ant (grilling and domain-modeling, or at least ask) before planning on it, then record it in `docs/context/`.
@@ -27,7 +27,26 @@ The orchestrator is a pure decision-making partner. **Ant is not a software deve
 
 ## Epics
 
-When a grilling session (`/grill-with-docs`) or a request produces more than one piece of work, raise it as an **epic** with the `epic-add` skill (`.claude/skills/epic-add/SKILL.md`). It covers the draft-PR question, which tasks go to live first, sub-issues, and closing issues as they land. Do not file the slices as standalone issues. A draft-PR epic takes one patch version bump when its PR closes the epic.
+An epic is a parent issue for a large body of work. It carries the `epic` label (so Ant can filter by it) and has one native GitHub sub-issue per task. When a grilling session (`/grill-with-docs`) or a request produces more than one piece of work, raise it as an epic. Do not file the slices as standalone issues.
+
+Raising
+1. Duplicate check first: run the earlier-related-work lookup (Flow step 3). If the work belongs to an existing epic, add sub-issues to it instead of filing a new one.
+2. Always ask "Is a draft PR intended?" before filing anything. Yes = draft-PR epic: the bulk of the work lands on one milestone branch behind a draft PR, so the live site is untouched until Ant says merge. No = issue-by-issue epic: the epic only ties the issues together; each sub-issue ships on its own through the normal flow and closes when merged.
+3. Draft-PR epics only: propose the split and let Ant adjust, saying why each task is in its group. "Before the draft PR": prerequisites, independent fixes and anything the bulk work depends on, each shipped to live on its own PR first. "In the draft PR": the bulk work that must not touch live until it is all ready.
+4. One native sub-issue per task, in order, with dependencies stated. Each is sized to fit one session within the Token / context budget below, or says how it splits into sessions.
+5. File the epic with labels `epic` plus the usual triage labels (see Labels); create the `epic` label first if the repo lacks it. Body: a short plain-terms section (what it is for, what is being done), the mode, the two groups with order and dependencies, and a plain progress list of the sub-issues.
+6. Draft-PR epics: open the draft PR when the first bulk slice is ready, not before. Its description carries the epic link and the same progress list.
+
+In flight
+7. When a sub-issue lands (live on `main`, or merged onto the draft branch), close it with a one-line comment saying where it landed. `Closes #n` only fires on a merge to `main`, so an issue that lands on the draft branch is closed by hand.
+8. Update the progress list in both the epic body and the draft PR description. Keep the epic open until every sub-issue is closed or landed.
+
+Finishing
+9. Draft-PR epic: when every sub-issue is in the draft PR, close them and update the epic. The PR closes the epic when it merges (on Ant's word, per Review and merge approval) and takes one patch version bump; slices merged onto the draft branch do not bump. Issue-by-issue epic: it closes when its last sub-issue closes; normal per-issue versioning applies.
+
+Notes
+10. Nested epics are fine: any parent issue with sub-issues carries the `epic` label. A progress list is a plain list of issues and their state; it is not a test checklist for Ant, which Flow step 3 still forbids.
+11. `needs-manual-test` stays disabled by default; use it only while a long-running draft-PR epic is in flight (see Labels). The Scope-check triage still applies before filing an epic.
 
 ## Escalation triggers
 
@@ -69,7 +88,7 @@ Since 2026-12-03. Ant may run several sessions at once. Sessions that share one 
 
 ## Labels
 
-- `epic`: a parent issue for a large body of work, any level of nesting; filter by it. Rules in the `epic-add` skill.
+- `epic`: a parent issue for a large body of work, any level of nesting; filter by it. Rules in Epics above.
 - `needs-triage`: applied on filing, removed after review.
 - `needs-info`: manual input required from Ant; always paired with a direct message to him, never left silent.
 - `ready-for-agent` / `ready-for-human`: whether the agent team can execute the whole ticket, or part needs Ant directly (a design call, third-party dashboard config, account setup).
