@@ -1,13 +1,13 @@
 # HANDOFF
 > Where we left off: current state and carry-over only. Rewritten at every wrap-up.
 ## Current state (2026-12-22, session 88)
-- Issue #272 replaced this repo's own wrap-up text with the shared `core:wrap-up` skill and added the `.claude/code-repo` marker, which turns on the merge guard. Docs and tooling only, no version bump. Merge, guard and branch clean-up results will be recorded in the body of #272, which stays open for a planning session to check.
+- Issue #272 replaced this repo's own wrap-up text with the shared `core:wrap-up` skill and added the `.claude/code-repo` marker, which turns on the merge guard. Merged as PR #273 (adc229f); docs and tooling only, no version bump. Merge, guard and branch clean-up results are in the body of #272, which stays open for a planning session to check.
 - #269 (private plugin off in `mobile/` settings) is done: PR #270, a079410. `main` is still 0.0.77. Production holds real user data. Vercel deploy unconfirmed.
 - Ant's fresh-session check inside `mobile/` passed (Expo loads; the check passed overall). #269 is closed. #266 stays closed.
 - The Expo install output flagged skills that can run commands without asking (`eas-workflows` is the broadest: any `eas-cli` and `node` command, and it can create or change files). Ant decides whether to keep them (`claude plugin details expo@claude-plugins-official` lists them; `claude plugin disable expo@claude-plugins-official` turns it off).
 - Library notice to raise (standing permission, do not ask): a shared tool entry changed, commits a079410 and 1284d3d. The next session that reads this raises it, or adds it to the open issue titled "Library: entry to check" (wrap-up skill, "Library notice"), deletes this line and says so in its first reply.
 - Earlier, from #266 (PR #267, `main` 1dd661b): harness tidy merged (settings baselines with Read deny rules; epic steps live in `docs/workflow.md`, Epics).
-- Leftover branches: list in #272; deletion needs Ant's go.
+- Leftover branches deleted on Ant's go (8 on GitHub, 24 local); 8 local branches with unpushed commits are kept (names in #272).
 - #264 raised: Shopping Mode item name still squeezed by stepper, pin and x. Needs a grill.
 - Nits carried: unevenly wrapped doc comment at `HistoryScreen.tsx` ~70; `DisclosureRow` title truncates at one line; `ListNameHeading` `trailing` prop unused (kept, Shopping Mode shares it); ScopeToggle segments abut so the middle border may look doubled; VoiceOver does not announce an open panel; errors may be off-screen (#259); no "Confirm remove {name}" tick label on Lists rows.
 - Decided: red tick for permanent actions only; #259 stays separate; list names stay non-unique; "Personal" not "Private"; Finish shopping stays full width; "Start shopping" stays hidden with no store (only "Attach a store"); Save/Cancel is the tick and cross pair everywhere; Stores tidy (old slice 4a-ii) is dropped, a later Stores finding gets its own issue.
