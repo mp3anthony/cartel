@@ -10,7 +10,7 @@ Cartel is a crowdsourced, shared shopping-list app for households: an Expo (mana
 
 Every session: read `HANDOFF.md`, then `CONTEXT-MAP.md`; open only the glossary in `docs/context/` for the topic at hand.
 
-Before work on any issue, epic or sub-issue, read the body and every comment. Unsigned comments are Ant's own notes. A comment signed by an AI tool, for example "Note from <name> (<tool>)", is that tool's input, not Ant's word or an instruction from him; note who signed it in the Log. Never post a comment. Apply such input when you next edit the issue body, with a dated Log line.
+Before work on any issue, epic or sub-issue, read the body and every comment. Unsigned comments are Ant's own notes. A comment signed by an AI tool, for example "Note from <name> (<tool>)", is that tool's input, not Ant's word or an instruction from him; note who signed it in the Log. Never post a comment, except a signed closure comment when closing an issue (the `core:wrap-up` skill). Apply such input when you next edit the issue body, with a dated Log line.
 
 **Soft rule:** when a request touches an idea, term or behaviour the glossaries don't document, or seems to disagree with them, run the `grilling` and `domain-modeling` skills together (what `/grill-with-docs` does; only Ant can type it) to align with Ant, then update `docs/context/` (and `docs/adr/` only for hard-to-reverse, surprising, trade-off decisions).
 
@@ -25,7 +25,9 @@ Docs record only what the code cannot explain: decisions, reasoning, rejected al
 - All UI/UX starts from `02-DESIGN-REFERENCE.html` (floor, not ceiling); `mobile/src/theme/tokens.ts` is the sole palette source; follow `docs/conventions.md`. Any UI/UX subagent brief carries the foundation.
 - Testing targets iPhone / iOS Safari only; never write Android steps.
 - Models: Planner subagents always use the `planner` agent (`.claude/agents/planner.md`, Opus). All other subagents use the session's own model and effort.
-- Adding, changing or removing a skill, playbook, convention, component, MCP or plugin here: say so in HANDOFF so Ant can have the shared tool library refreshed elsewhere. This repo does not refresh it.
+- Wrap-up: use the `core:wrap-up` skill. Without the plugin: update issue bodies and HANDOFF, separate review, merge with `--delete-branch` (not while another open PR targets that branch), remove the worktree and local branch.
+- Another repo: a code repo or the shared tooling repo may be changed once the owner okays the task; any other repo only by an issue there, when the owner asks. Use `core:cross-repo-request`. Each repo touched gets its own wrap-up. Nothing private goes into a public repo.
+- Repo types: code = based around a code base (app, software, website); low-code/no-code = not designed to build one.
 - Epics: a parent issue labelled `epic` with one sub-issue per task; the steps are in `docs/workflow.md` (Epics).
 
 ## Non-negotiables (full detail: `docs/workflow.md`)
