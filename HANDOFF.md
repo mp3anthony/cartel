@@ -1,7 +1,7 @@
 # HANDOFF
 > Where we left off: current state and carry-over only. Rewritten at every wrap-up.
 ## Current state (2026-12-22, session 88)
-- #272 (shared `core:wrap-up` skill, merge guard) is built and merged (PRs #273, #274) and the old branches are cleaned up. Only the planning-session check remains; results are in its body. 8 local branches with unpushed commits are kept (names in #272).
+- #272 (shared `core:wrap-up` skill, merge guard) is closed: built, merged (PRs #273, #274) and checked, old branches cleaned up; results are in its body. 8 local branches with unpushed commits are kept (names in #272).
 - #275 (split the three oversized glossary files) is open, `ready-for-agent`.
 - `main` is 0.0.77. Production holds real user data. Vercel deploy of 0.0.77 is unconfirmed (not yet checked).
 - Last active `03-SPEC.md` section: none this session (docs and tooling only).
@@ -23,9 +23,8 @@
 - Ant mentioned an unlogged lag issue; he will log it himself.
 ## Next
 1. #275: split the oversized glossary files.
-2. Planning session checks #272 against its "Done when" list.
-3. Ant runs the #266 root-session fresh check when convenient.
-4. After #275, Ant picks. Suggest grilling #264, or triaging `CHANGE-LOG.md`.
-5. `migration_106` drop and the Shopping Mode tag check, only on Ant's go.
+2. Ant runs the #266 root-session fresh check when convenient.
+3. After #275, Ant picks. Suggest grilling #264, or triaging `CHANGE-LOG.md`.
+4. `migration_106` drop and the Shopping Mode tag check, only on Ant's go.
 
 Next: cartel, #275, split the oversized glossaries; first command `gh issue view 275`.
