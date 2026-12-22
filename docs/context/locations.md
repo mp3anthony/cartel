@@ -14,34 +14,9 @@ The global, anonymous store layer shared by every household. Nothing here knows 
 | (new) | **Store location** (where a store is on the map) |
 | bare "location" in phone permission messages | **Location Services** |
 
-`03-SPEC.md`, the ADRs, code identifiers, table names (`locations`, `location_items`, ...), routes and file names (including this file's) keep the old words as historical record (the spec has a locked section 0). A reader of the spec: "location" there means Store, "section" means Item location. The dashboard's "Sections" blocks (see `shopping.md`) are a different meaning and keep their name. The other glossaries use the new words.
+`03-SPEC.md`, the ADRs, code identifiers, table names (`locations`, `location_items`, ...), routes and file names (including this file's) keep the old words as historical record (the spec has a locked section 0). A reader of the spec: "location" there means Store, "section" means Item location. The Dashboard's page sections (see `history.md`) are a different meaning and keep the word. The other glossaries use the new words.
 
 ## Language
-
-### Stores
-
-**Store**:
-A shop, global and shared across all households (old UI word: Location). Stores come only from the Store catalog; users cannot create, rename, move or edit one, and no code path deletes one.
-_Avoid_: Shop, place. In the UI never "location" for a store; the code keeps `location`.
-
-**Store location**:
-Where a store is on the map (its GPS position), used for nearby-store wording.
-_Avoid_: Address, position (in the UI)
-
-**Location Services**:
-The iPhone's own name for its GPS switch. Phone permission messages say this, never bare "location", so it cannot be confused with a Store location or an Item location. It is the phone's setting, not a Cartel concept.
-
-**Chain**:
-The brand a store belongs to: New World, PAK'nSAVE, Four Square, Woolworths or FreshChoice. Always set from the catalog row, never chosen by the user and never inferred from the name. There is no "Other". SuperValue is deliberately not offered; a new brand needs a migration.
-_Avoid_: Brand, banner, franchise
-
-**Merge prompt**:
-Retired by #107 with user-created stores.
-_Avoid_: Dedupe, duplicate warning
-
-**Attach**:
-Linking a list to a store (the list detail "Attach a store" control, and "Change store" / "Remove store" inside the "Store options" panel; built in draft PR #258 (#245 slice 3b), not on `main`). Any household member may do so. Detaching is attaching nothing.
-_Avoid_: Assign, link, select
 
 ### Item locations
 
@@ -58,7 +33,7 @@ _Built in #154 (0.0.64):_ one option in the standard set, not a fixed list, beca
 
 **Item location picker**:
 _Built in #154 (0.0.64):_ where the first Item location for an item is set (Shopping Mode, the list screen's Location pin) and where the Item catalog's edit does the same: tappable chips for the standard set, no typing and no "Other..." option. The chip for the item's current label is marked (wash and a check). The picker closes without writing only when the stored label is exactly the standard one (a write would be refused as matching the current label). An older label such as "Dairy section" is still marked on the standard chip, and tapping it sends the standard label. Since #112 every stored label is already standard, so this no longer arises. It ends with a small "Missing one? Tell us" link that opens the existing Feedback form with the title "Item location missing" (a cleared title falls back to it) and the Store as a read-only line, sent as the first line of the report. The line appears only once the Store's name is known (looked up from the Store ID if the link carried none); the ID is never shown or sent, so a report sent before the lookup finishes goes without it; the item's name is not attached, because reports are public GitHub issues. Ant adds the missing one to the set (report-only, the same pattern as the Store missing report). It reuses the existing `report` type, so the `report-feedback` Edge Function is unchanged.
-_Built in draft PR #258 (#245), not on `main`:_ the picker closes through an X and tick pair at the bottom right beside "Missing one? Tell us", with no top-right Close. The tick is dimmed until the aisle panel is open with a valid number; chips save on tap (see Confirm actions in `brand.md`).
+_Built in PR #258 (#245):_ the picker closes through an X and tick pair at the bottom right beside "Missing one? Tell us", with no top-right Close. The tick is dimmed until the aisle panel is open with a valid number; chips save on tap (see Confirm actions in `brand.md`).
 _Avoid_: Free-text entry, Other
 
 **Item location migration**:
@@ -69,19 +44,5 @@ A proposal to change an item's Item location, made with "Propose" and confirmed 
 _Avoid_: Edit, suggestion, vote (in the UI)
 
 **Item catalog**:
-The per-store screen reached from the book icon on each store row of the Stores screen (old UI word: Location catalog): every item with an Item location, grouped by it, alphabetical within each, with "No item locations here yet" when empty. Where corrections are proposed. Not the Store catalog below. One compact row per item (name, SVG edit icon in the style of the list's pin); a pending correction is a muted "Proposed: X" line with a tick circle to accept it (label "Accept location for {item}"). _Built in #147 (0.0.62):_ the book icon (label "View catalog for <store>") sits at the right end of each store row, in the main list and the nearby rows; the row tap stays the picker select, and the old "Selected" badge is replaced by a 2px accent border that appears on the selected row (constant width, so rows never shift). _Built in #149 (0.0.61):_ a search box (by item name only, not Item location names) and Item location groups that collapse and expand. Every group starts collapsed, every visit; nothing is remembered between visits, and a store with one Item location still starts collapsed. While searching, matching groups open, the header count shows matches, and "No items match" shows when nothing does; collapsing a group while searching does not change the user's own choices once the search is cleared. A dot on a group header marks a pending correction in it.
+The per-store screen reached from the book icon on each store row of the Stores screen (old UI word: Location catalog): every item with an Item location, grouped by it, alphabetical within each, with "No item locations here yet" when empty. Where corrections are proposed. Not the Store catalog (`stores.md`). One compact row per item (name, SVG edit icon in the style of the list's pin); a pending correction is a muted "Proposed: X" line with a tick circle to accept it (label "Accept location for {item}"). _Built in #147 (0.0.62):_ the book icon (label "View catalog for <store>") sits at the right end of each store row, in the main list and the nearby rows; the row tap stays the picker select, and the old "Selected" badge is replaced by a 2px accent border that appears on the selected row (constant width, so rows never shift). _Built in #149 (0.0.61):_ a search box (by item name only, not Item location names) and Item location groups that collapse and expand. Every group starts collapsed, every visit; nothing is remembered between visits, and a store with one Item location still starts collapsed. While searching, matching groups open, the header count shows matches, and "No items match" shows when nothing does; collapsing a group while searching does not change the user's own choices once the search is cleared. A dot on a group header marks a pending correction in it.
 _Avoid_: Store directory, item database, catalog (unqualified)
-
-### Store catalog
-
-**Store catalog**:
-Not the Item catalog (the per-store screen of items). The seeded, Cartel-maintained list of supermarket and grocery chain branches (New World, PAK'nSAVE, Four Square, Woolworths, FreshChoice, SuperValue if any remain) in Christchurch and surrounding area, roughly Rangiora to Lincoln and the coast. Compiled from the brands' own store locators and OpenStreetMap, never from Google Maps; Ant spot-checks it before seeding. No independents, dairies or other shop types. Users find a store from it by nearby (one shared 2 km radius, the same on Home and the Stores page) when Location Services is allowed, otherwise by name search with a brand filter. The picker's list puts the stores in the household's Shop history first (most visits first), then alphabetical; the nearby list stays ordered by distance. Staleness is accepted; Store missing reports and corrections are the freshness mechanism.
-_Avoid_: Places search, maps integration, catalog (unqualified)
-
-**Canonical name**:
-The one agreed form of a catalog store's name: brand plus branch, e.g. "New World Riccarton", stored alongside its brand. Unique across the catalog. Exists to end differing spellings and duplicates. The brand also drives the badge (brand colour plus name text; New World is solid red; Four Square and FreshChoice show their red with a green or blue ring so the three reds can be told apart; real logos are a separate follow-up needing permission).
-_Avoid_: Display name, nickname
-
-**Store missing report**:
-The only way a user adds a store: a report that a store is absent from the catalog. Report-only; Ant adds it. There is no temporary or custom store in the meantime.
-_Avoid_: Add store, suggest a store

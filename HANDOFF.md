@@ -5,7 +5,6 @@
 - #275 (split the three oversized glossary files) is open, `ready-for-agent`.
 - `main` is 0.0.77. Production holds real user data. Vercel deploy of 0.0.77 is unconfirmed (not yet checked).
 - Last active `03-SPEC.md` section: none this session (docs and tooling only).
-- Library notice to raise (standing permission, do not ask): a shared tool entry changed, commits a079410 and 1284d3d. The next session that reads this raises it, or adds it to the open issue titled "Library: entry to check" (wrap-up skill, "Library notice"), deletes this line and says so in its first reply.
 ## Carry-over
 - Ant to decide whether to keep the Expo skills that run commands without asking, and to auth Expo when he first uses it. `eas-workflows` is the broadest (any `eas-cli` and `node` command; can create or change files). `claude plugin details expo@claude-plugins-official` lists them; `claude plugin disable expo@claude-plugins-official` turns it off.
 - #266 root-session fresh check (Ant), not yet confirmed (#266 stays closed): one session at the repo root (private plugin off, no `epic-add` in the skill list, all 8 deny rules shown, `mobile/.env.example` readable). Optional: a dummy `mobile/.env.test` read is refused, then delete it.
