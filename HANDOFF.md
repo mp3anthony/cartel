@@ -1,8 +1,8 @@
 # HANDOFF
 > Where we left off: current state and carry-over only. Rewritten at every wrap-up.
-## Current state (2026-12-22, session 88)
-- #272 (shared `core:wrap-up` skill, merge guard) is closed: built, merged (PRs #273, #274) and checked, old branches cleaned up; results are in its body. 8 local branches with unpushed commits are kept (names in #272).
-- #275 (split the three oversized glossary files) is open, `ready-for-agent`.
+## Current state (2026-12-22, session 89)
+- #275 is closed: glossaries split (PR #278), every `docs/context/` file under 12288 bytes; new `history.md`, `stores.md`, `rows.md`.
+- #272 is closed. 8 local branches with unpushed commits are kept (names in #272).
 - `main` is 0.0.77. Production holds real user data. Vercel deploy of 0.0.77 is unconfirmed (not yet checked).
 - Last active `03-SPEC.md` section: none this session (docs and tooling only).
 ## Carry-over
@@ -20,10 +20,11 @@
 - Known: after a reload, Back goes to Home.
 - Test data on the shared Supabase project, anonymous and inert: lists "ZZ test 102" (59344e62-4855-4942-acda-d3d45f8fe244) and "ZZ test 111" (5a348252-1488-4cf2-9d02-a904ba20546a). Clean up by id only, never a blanket wipe.
 - Ant mentioned an unlogged lag issue; he will log it himself.
+- Stale, no issue: `docs/conventions.md` (~12, 37-41) and `02-DESIGN-REFERENCE.html` (~215, 241-247) still call PR #258 work a draft or not on `main`, though it merged.
+- Possibly stale, unverified, no issue: `docs/context/lists.md` (Item) says the #106 location side is "not built"; `docs/adr/0008-item-name-fold-one-per-list.md` names a location-side migration.
 ## Next
-1. #275: split the oversized glossary files.
+1. Nothing is queued: Ant picks. Suggest grilling #264, or triaging `CHANGE-LOG.md`.
 2. Ant runs the #266 root-session fresh check when convenient.
-3. After #275, Ant picks. Suggest grilling #264, or triaging `CHANGE-LOG.md`.
-4. `migration_106` drop and the Shopping Mode tag check, only on Ant's go.
+3. `migration_106` drop and the Shopping Mode tag check, only on Ant's go.
 
-Next: cartel, #275, split the oversized glossaries; first command `gh issue view 275`.
+Next: cartel, Ant picks (suggest grilling #264); first command `gh issue view 264`.
