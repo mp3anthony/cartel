@@ -28,7 +28,7 @@ Docs record only what the code cannot explain: decisions, reasoning, rejected al
 - Wrap-up: use the `core:wrap-up` skill. Without the plugin: update issue bodies and HANDOFF, separate review, merge with `--delete-branch` (not while another open PR targets that branch), remove the worktree and local branch.
 - Another repo: a code repo or the shared tooling repo may be changed once the owner okays the task; any other repo only by an issue there, when the owner asks. Use `core:cross-repo-request`. Each repo touched gets its own wrap-up. Nothing private goes into a public repo.
 - Repo types: code = based around a code base (app, software, website); low-code/no-code = not designed to build one.
-- Epics: a parent issue labelled `epic` with one sub-issue per task; the steps are in `docs/workflow.md` (Epics).
+- Epics: a parent issue labelled `epic` with one sub-issue per task; see `docs/workflow.md` (Epics).
 
 ## Non-negotiables (full detail: `docs/workflow.md`)
 
@@ -36,7 +36,7 @@ Docs record only what the code cannot explain: decisions, reasoning, rejected al
 - No agent reviews or approves its own code; implementation and review are always different agents.
 - Out-of-spec requests: one line in `CHANGE-LOG.md` (status `pending`), tell Ant, do nothing else.
 - Escalate (stop, label `needs-info`, ask Ant) on locked invariants (`03-SPEC.md` section 0; a bug fix that turns out to touch one), schema, migration or RLS changes, or a genuinely new or ambiguous question the plan did not anticipate.
-- Clean code PR (independent review approved, checks and build pass, no locked invariant, version bumped, any prod set-up such as a migration or env var already done): orchestrator merges. Ask Ant first on review issues, ambiguity or locked invariants.
+- Clean code PR (independent review approved, checks and build pass, no locked invariant, version bumped (not on slices onto a draft branch), any prod set-up such as a migration or env var already done): orchestrator merges. Ask Ant first on review issues, ambiguity or locked invariants.
 - Docs-only PR: a separate subagent reviews, orchestrator fixes and merges, no version bump.
-- Bump the patch version on code PRs only (`mobile/app.json` is the source of truth).
+- Bump the patch version on code PRs only (`mobile/app.json` is the source of truth). Exception, any draft PR (epic or not): slices onto the draft branch do not bump; the merge takes one bump.
 - Labels, flow, triage, token budget, branching, the draft-PR rule, and the Code Reviewer never sharing a session with the Investigator: `docs/workflow.md`.

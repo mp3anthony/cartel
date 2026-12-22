@@ -63,6 +63,6 @@ The orchestrator does live-browser checks itself: a background subagent cannot r
 - **Tested surface is iPhone Safari** (web and PWA). Never write Android steps.
 - **Never commit to `main`.**
 - **Feedback screenshots** accept JPEG, PNG and WebP up to 8 MB (chosen by an agent, not confirmed with Ant); library picker only.
-- **Versioning:** `mobile/app.json` `expo.version` is the source, `mobile/package.json` kept in step, patch +0.0.1 per code PR and inside that PR. Docs-only PRs do not bump.
+- **Versioning:** `mobile/app.json` `expo.version` is the source, `mobile/package.json` kept in step, patch +0.0.1 per code PR and inside that PR. Docs-only PRs do not bump. Exception, any draft PR (epic or not): slices onto the draft branch do not bump; the merge takes one bump.
 - **GitHub auto-closes issues** on a close keyword before `#N` in a commit message (closes, fixes, resolves); avoid them when only referencing.
 - **Re-check a ticket's `ready-for-agent` / `ready-for-human` label** against the CRD, design reference and spec before starting; run Problem Agreement only when a genuine open question remains.
