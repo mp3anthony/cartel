@@ -14,4 +14,6 @@
 - `CHANGE-LOG.md` rows await triage (suggested: sign-in hardening, rename household, names, graphs).
 - Test data: lists "ZZ test 102" (59344e62-4855-4942-acda-d3d45f8fe244) and "ZZ test 111" (5a348252-1488-4cf2-9d02-a904ba20546a). Delete by id only.
 - Unlogged lag issue: Ant will log it.
+- Follow-up: a shared tool entry needs updating (changed, 2026-12-23).
+- The private Design Reference page still stores the old, unused reference images; removing them needs Ant's go.
 Next: cartel, Ant picks (suggest grilling #264); first command `gh issue view 264`.
