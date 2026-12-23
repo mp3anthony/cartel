@@ -1,6 +1,6 @@
 # Workflow Protocol
 
-The only protocol document (Hazardous Schematics standard, adapted for Cartel). `CLAUDE.md` holds the non-negotiables; this file holds the detail.
+The only protocol document (Hazardous Schematics standard, adapted for Cartel). `CLAUDE.md` holds the rules; this file holds the detail.
 
 ## Roles
 
