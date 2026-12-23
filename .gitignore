@@ -1,2 +1,8 @@
 # local Claude Code settings (never commit)
 .claude/settings.local.json
+
+# secrets
+.env*
+!.env.example
+*.pem
+*.key

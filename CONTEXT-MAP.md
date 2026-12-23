@@ -24,6 +24,6 @@ Cartel is a shared shopping-list app for households: lists that live with a hous
 - **Rows → Lists, Shopping**: list detail and Shopping Mode share the add-item composer and the Compact row.
 - **Hard boundary**: Locations and Stores never carry household or list knowledge. Location data is global and anonymous; list data is household-private; the two never share an access-control path (`docs/adr/0002-location-global-list-private.md`, `03-SPEC.md` section 0).
 
-**Old words:** `03-SPEC.md`, the ADRs and the code use pre-#94 words: location = Store, section = Item location. Mapping in `docs/context/locations.md`; read it before the spec.
+**Old words:** `03-SPEC.md` section 0, the ADRs and the code use pre-#94 words: location = Store, section = Item location. Mapping in `docs/context/locations.md`; read it before the spec.
 
 Other knowledge: `docs/conventions.md`, `docs/lessons.md`, `docs/environment.md`, `docs/workflow.md` (process terms and roles); decisions in `docs/adr/`.

@@ -41,7 +41,7 @@ _Avoid_: Action stack, list menu
 ### Items
 
 **Item**:
-One entry on a list, identified to the rest of the app by its normalised name. It carries a **Quantity**. "Same item" folds case, repeated inner spaces and accents ("jalapeno" = "jalapeño"), one definition used by lists, renames, copies and Item location matching. Names are stored with a leading capital (first letter upper-cased, the rest as typed), on add and rename. Only one live item per name per list, enforced by the database (`docs/adr/0008-item-name-fold-one-per-list.md`). _Decided in #106, location side not built:_ Item location matching and check-offs still move to the same fold in later migrations.
+One entry on a list, identified to the rest of the app by its normalised name. It carries a **Quantity**. "Same item" folds case, repeated inner spaces and accents ("jalapeno" = "jalapeño"), one definition used by lists, renames, copies and Item location matching. Names are stored with a leading capital (first letter upper-cased, the rest as typed), on add and rename. Only one live item per name per list, enforced by the database (`docs/adr/0008-item-name-fold-one-per-list.md`). _Decided in #106:_ Item location matching and check-offs use the same fold.
 _Avoid_: Product, entry, row (for the data)
 
 **Quantity**:
@@ -57,5 +57,5 @@ The order the user arranged by dragging the handle on the left of a row (list de
 _Avoid_: Sort, move up/down
 
 **Remove** (item):
-Removes one item from the list. A "×" on the row (list detail and Shopping Mode) swaps the row for an inline "Remove {item}?" with Cancel and Remove; nothing is removed until Remove is tapped. The row is hidden, not destroyed.
+Removes one item from the list. A "×" on the row (list detail and Shopping Mode) swaps the row for an inline "Remove {item}?" with the X and tick pair; nothing is removed until the tick is tapped. The row is hidden, not destroyed.
 _Avoid_: Delete (for the user-facing action)

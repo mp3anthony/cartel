@@ -3,11 +3,11 @@ Names only; never put secret values in this repo. The repository is public and p
 
 ## Hosting
 - Repo: `mp3anthony/cartel` (public; `origin/main` is the real main). Never commit to `main`; work on branches.
-- Vercel project `cartel` (Hobby). Production builds from `main`; every other pushed branch gets a preview. Root Directory is `mobile`; build and output come from `mobile/vercel.json`.
+- Vercel project `cartel`. Production builds from `main`; every other pushed branch gets a preview. Root Directory is `mobile`; build and output come from `mobile/vercel.json`.
 - Production is public at the stable alias `cartel-kappa.vercel.app` and the custom domain `cartel.hazardousschematics.com`. Previews sit behind Vercel SSO: use the Vercel MCP `get_access_to_vercel_url` for a 23-hour shareable link (also the way to test on a phone). Deployment Protection is a Vercel project setting (`preview` only), not code: see `docs/adr/0004-vercel-protection-preview-only.md`.
 
 ## Supabase
-- One project, free tier, region ap-southeast-2, shared by local dev, previews and production: there is no dev or staging copy.
+- One project, region ap-southeast-2, shared by local dev, previews and production: there is no dev or staging copy.
 - Anonymous sign-ins are enabled (`docs/adr/0003-anonymous-auth-no-login-wall.md`).
 - Edge Function `report-feedback` creates GitHub issues from in-app feedback. Its secret is `GITHUB_BUG_REPORT_TOKEN` (set by Ant in the dashboard or CLI); `SUPABASE_URL` and `SUPABASE_ANON_KEY` are injected automatically. The token is never an `EXPO_PUBLIC_` variable. It accepts types `report` (current app), legacy `bug`/`feature` (cached pre-0.0.57 clients) and `store_missing`. Deploy the function BEFORE the app, or the new client's `report` type is rejected.
 - Storage bucket `feedback-screenshots` is public-read (see `docs/lessons.md`).
