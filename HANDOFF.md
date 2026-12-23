@@ -1,7 +1,7 @@
 # HANDOFF
 > Current state and carry-over only. Rewritten at every wrap-up.
 ## State (2026-12-23)
-- Docs strip-down done; Ant still to run `/context` in a fresh session.
+- Docs strip-down done and checked in a fresh session (2026-12-23).
 - `main` is 0.0.77; Vercel deploy of it unchecked. Production holds real user data.
 - 8 local branches with unpushed commits are kept (names in #272).
 ## Carry-over
