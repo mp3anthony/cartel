@@ -32,12 +32,11 @@ const parse = (label: string | null) => parseLayoutLabel(label, foldItemName);
  * reported through `onReportMissing` ("Missing one? Tell us").
  *
  * The rules (which chip is current, the aisle control, the no-op check) live in
- * `lib/itemLocationPicker.ts`. The current chip carries a check as well as the wash
- * (`.chip.selected` in `02-DESIGN-REFERENCE.html`), so it is never colour alone. Chips are
- * plain buttons: no radio, checked, selected or busy states, which react-native-web 0.21
- * does not map (docs/lessons.md). Accent fill is on press only, never on focus. Nothing
- * here autofocuses, so opening the picker never raises the keyboard; the number field only
- * takes it when tapped.
+ * `lib/itemLocationPicker.ts`. The current chip carries a check as well as the wash,
+ * so it is never colour alone. Chips are plain buttons: no radio, checked, selected or busy
+ * states, which react-native-web 0.21 does not map (docs/lessons.md). Accent fill is on
+ * press only, never on focus. Nothing here autofocuses, so opening the picker never raises
+ * the keyboard; the number field only takes it when tapped.
  *
  * The bottom row holds "Missing one? Tell us" (left) and the shared X and tick pair
  * (#245, right). The X always cancels. The tick saves the aisle number and is dimmed until

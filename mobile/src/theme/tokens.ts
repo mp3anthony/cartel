@@ -1,8 +1,9 @@
 /**
  * Design tokens — the single source of every visual value in the app.
  *
- * The palette was chosen in Slice 1 against real screens, as 02-DESIGN-REFERENCE.html
- * required. Burnt orange (light) / gold (dark) carries every emphasis in the app:
+ * The palette was chosen in Slice 1 against real screens and is locked. How to use it is
+ * in `DESIGN-REFERENCE.md`, whose colour table `scripts/check-design-reference.mjs` checks
+ * against this file. Burnt orange (light) / gold (dark) carries every emphasis in the app:
  * there is deliberately only one accent per theme, so anything that wants to stand
  * out competes for the same slot rather than adding a colour — the "one accent" rule
  * holds independently within each theme, not just across the app as a whole.
@@ -41,7 +42,9 @@ const lightPalette: Palette = {
   accent: '#C2410C',
   /** Pressed state. 7.32:1 — deliberately darker, not just a tint shift. */
   accentPressed: '#9A340A',
-  /** Pale accent wash for selected rows and quiet emphasis. Never bears text. */
+  /** Pale accent wash for selected rows and quiet emphasis. `textPrimary` and `accent`
+   * text both pass on it (`accent` is 4.54:1), but it is too pale to carry meaning on its
+   * own: add text, a ring or a glyph. */
   accentWash: '#FCEDE6',
   /** White on `accent` is the same 5.18:1, inverted. */
   accentContrast: '#FFFFFF',

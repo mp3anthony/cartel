@@ -19,7 +19,7 @@ _Built in #153 (0.0.63):_ the order of Shopping Mode, the same for every store a
 _Avoid_: Route order (the old learned ordering), smart sort
 
 **Glanceability**:
-The design test for Shopping Mode: one-handed, one look, large rows, nothing that needs thinking. Quick successive check-offs must never block each other.
+The design test for Shopping Mode: one-handed, one look, nothing that needs thinking. Quick successive check-offs must never block each other.
 _Avoid_: Simplicity, minimal mode
 
 **Shop in progress**:
