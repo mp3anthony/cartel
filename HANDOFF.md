@@ -3,7 +3,7 @@
 ## State (2026-12-24)
 - #285 done: `DESIGN-REFERENCE.md` replaced the HTML design page. Gaps between existing screens and the design rules are in #287 ("Design clean-up").
 - Docs strip-down done and checked in a fresh session (2026-12-23).
-- `main` is 0.0.78 (no screen change); Vercel deploy of it unchecked. Production holds real user data.
+- `main` is 0.0.78 and deployed on Vercel (no screen change). Production holds real user data.
 - 8 local branches with unpushed commits are kept (names in #272).
 ## Carry-over
 - Ant to decide on the Expo plugin skills (some run commands unasked; `eas-workflows` broadest: any `eas-cli` or `node` command). Off: `claude plugin disable expo@claude-plugins-official`. Auth Expo at first use.
@@ -16,4 +16,4 @@
 - Test data: lists "ZZ test 102" (59344e62-4855-4942-acda-d3d45f8fe244) and "ZZ test 111" (5a348252-1488-4cf2-9d02-a904ba20546a). Delete by id only.
 - Unlogged lag issue: Ant will log it.
 - The private Design Reference page (the published copy of the old HTML page) still exists and is no longer updated. The old reference images are still stored in it. Removing either needs Ant's go.
-Next: Ant picks (suggest grilling #264, or slicing #287).
+Next: Ant picks: `cartel, #264, grill`, first command `gh issue view 264`; or `cartel, #287, agree the slices`, first command `gh issue view 287`.

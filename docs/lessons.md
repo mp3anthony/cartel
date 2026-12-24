@@ -20,6 +20,7 @@ One line each. These were learned the hard way; do not relitigate them. Producti
 - react-native-web 0.21 does not map `accessibilityState.checked` or `.busy` to `aria-checked` / `aria-busy`; `CheckTarget` in `ui.tsx` carries both for that reason.
 - Verify the built output, not just the dev server: `npx expo export --platform web` caught the favicon-swallow bug in `public/index.html`.
 - Native builds never run; iPhone Safari web and PWA is the tested surface. Native-only breakage is expected but undiscovered, including the iOS light and dark icon switch and the Android monochrome icon.
+- To check layout, focus or keyboard behaviour without production data, render the real components through the installed react-native-web into a static page and open it in headless Chrome at 375px (theme, safe area and icons stubbed). This confirmed the clipped focus ring and the 40px tick target in #287. It says nothing about Safari.
 
 ## Supabase
 
@@ -52,6 +53,7 @@ One line each. These were learned the hard way; do not relitigate them. Producti
 - react-native-web's `Keyboard` module does nothing on web, so keyboard show/hide listeners never fire there (#158).
 - iOS Safari only exposes safe-area insets when the viewport meta has `viewport-fit=cover`; without it `env(safe-area-inset-*)` is 0 (#158).
 - Drag auto-scroll (#123, builds on the #102 slice 3 drag in Process): react-native-web's ResponderSystem ends the active responder when an ancestor scrolls unless `onResponderTerminationRequest` returns false (ResponderSystem.js ~331), so scrolling the page from code mid-drag only works because the drag handle's `onPanResponderTerminationRequest` is false; do not change it. A PanResponder's `moveY`/`y0` is a page position, but web `measureInWindow` is viewport-relative (`getBoundingClientRect`), so `usePageScroll` adds `window.scrollY` (and clips to `visualViewport`) before comparing the two.
+- On Windows, `git worktree remove` can fail with "Filename too long" once `mobile/node_modules` is installed there. Git forgets the worktree but leaves the folder. Check that every leftover file outside `node_modules` and `.expo` matches `main`, then clear the folder by mirroring an empty one over it (`robocopy <empty> <folder> /MIR /XJ`).
 
 ## Process
 
