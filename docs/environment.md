@@ -35,6 +35,3 @@ Names only; never put secret values in this repo. The repository is public and p
 
 ## Version footer
 - `mobile/app.json` `expo.version` is the source of truth; `mobile/package.json` is kept in step. `mobile/src/lib/buildInfo.ts` reads it (`expo-constants` is not resolvable from app code). The footer is the first of two lines at the bottom of the Settings screen, `Cartel. v<version> · Live | Preview | Dev` (the second line is the copyright). Production is Live, a preview deploy is Preview, an unset channel (local dev) is Dev, never "undefined". Never hardcode a version or channel.
-
-## Design reference Artifact
-- `02-DESIGN-REFERENCE.html` is published as the Design Reference Artifact; republish it to the same Artifact at every change, and never overwrite any other Artifact.

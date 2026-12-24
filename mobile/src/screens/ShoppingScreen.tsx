@@ -66,7 +66,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Shopping'> & {
 };
 
 /**
- * The oversized, one-item-per-row check-off screen a shopper walks through.
+ * The one-item-per-row check-off screen a shopper walks through.
  *
  * Per-item pending state (a `Set<string>` of in-flight item ids), not one shared
  * `busy` boolean like `ListDetailScreen`'s `mutate()`: Shopping Mode's whole point

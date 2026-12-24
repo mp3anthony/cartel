@@ -140,10 +140,10 @@ export function Card({ children }: { children: ReactNode }) {
  * of them has no primary action, which is a design problem rather than a styling one.
  *
  * Buttons are content-sized by default (left-aligned, like text). `fullWidth` is only
- * for the single main action of a form or an irreversible commit step
- * (`02-DESIGN-REFERENCE.html`, "Decided in #110"), plus the equal-width pair on Home's
- * Start a shop card (#213), where the row parent sizes each slot. It is meaningless inside
- * a wrapping `ButtonRow`.
+ * for the single main action of a form or an irreversible commit step (Button width in
+ * `docs/conventions.md`), plus the exceptions in the Overrides table of
+ * `DESIGN-REFERENCE.md`; in an equal-width pair the row parent sizes each slot. It is
+ * meaningless inside a wrapping `ButtonRow`.
  *
  * Every pill is drawn 36pt tall inside a 44pt hit box (the outer Pressable), label 15
  * (#245 slice 3c). `keepFocus` and the content or stretch sizing live on the outer one.
@@ -427,8 +427,8 @@ export function Field({
 }
 
 /**
- * Errors are never colour alone — the design reference forbids it, and a red string
- * with no words is not an explanation anyway.
+ * Errors are never colour alone (a shared design rule), and a red string with no words
+ * is not an explanation anyway.
  */
 export function ErrorNote({ message }: { message: string }) {
   const tokens = useTheme();
@@ -445,9 +445,8 @@ export function ErrorNote({ message }: { message: string }) {
 /**
  * One line of a list: an optional leading element, a label, an optional trailing one.
  *
- * `leading` is a generic slot rather than the coloured section chip the design
- * reference describes, because that chip needs store sections and those arrive in
- * Slice 6. A slot now costs nothing; a chip now would be a component with no data.
+ * `leading` is a generic slot, not a coloured section chip: an item's location shows as
+ * the neutral pill on `CompactItemRow`, because `accent` stays reserved for actions.
  *
  * `onPress` is optional and the row is a plain View without it. A row whose only
  * actions live in its trailing controls is not itself a button, and announcing it as
@@ -593,10 +592,10 @@ export function DisclosureRow({
 }
 
 /**
- * The circular check control from the design reference's list-row anatomy.
+ * The circular check control for a list row.
  *
- * Checked is signalled by a glyph *and* the accent fill, never the fill alone — the
- * same rule ErrorNote follows, and the one the design reference states outright.
+ * Checked is signalled by a glyph *and* the accent fill, never the fill alone: the same
+ * never-colour-alone rule ErrorNote follows.
  * Colour-only state is invisible to anyone who cannot separate these two hues.
  *
  * The drawn circle is smaller than the target it sits in. Inflating the circle to

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 /**
- * Press feedback for controls (#156): the HS website's motion vocabulary, in one place.
- * Values live in `02-DESIGN-REFERENCE.html` ("Buttons, chips and motion"); every control
+ * Press feedback for controls (#156), in one place. The curves and durations below are the
+ * shared design rules' values (`conventions/design.md` in the `core` plugin); every control
  * that scales or fills on press gets it from the helpers here, never from its own numbers.
  *
  * Curves and durations are *strings with units*, not numbers: they are CSS values that
@@ -121,7 +121,7 @@ export function pressScaleFill(pressed: boolean, reduceMotion: boolean): StylePr
   return pressed ? fx.bothPressed : fx.bothRest;
 }
 
-/** The bottom nav ring's slide to the new link ("Bottom pill nav" in `02-DESIGN-REFERENCE.html`); nothing under Reduce Motion. */
+/** The bottom nav ring's slide to the new link (feedback duration, enter curve); nothing under Reduce Motion. */
 export function slideTransform(reduceMotion: boolean): StyleProp<ViewStyle> {
   return reduceMotion ? null : fx.slide;
 }
