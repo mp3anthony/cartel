@@ -1,7 +1,7 @@
 # HANDOFF
 > Current state and carry-over only. Rewritten at every wrap-up.
 ## State (2026-12-28)
-- #287 ("Design clean-up"): slices 1 to 3 of 8 done (PRs #291, #293, #295). Slice 4 (keyboard and focus) is not planned yet.
+- #287 ("Design clean-up"): slices 1 to 3 of 8 done (PRs #291, #293, #295). Slice 4 (keyboard and focus) is planned and reviewed ("Slice 4 plan" in #287); not built, waiting for Ant's go on the plan and its five defaults.
 - `main` is 0.0.81. Production holds real user data.
 - 8 local branches with unpushed commits are kept (names in #272).
 ## Carry-over
@@ -16,4 +16,4 @@
 - Unlogged lag issue: Ant will log it.
 - The private Design Reference page (the published copy of the old HTML page) still exists and is no longer updated. The old reference images are still stored in it. Removing either needs Ant's go.
 - Seen while planning slice 3, not in any issue: the Stores screen's "Find stores near me" rows can cut off the distance; duplicating a list named with a date suggests a wrong copy number in place of the year (`mobile/src/lib/duplicateName.ts`).
-Next: `cartel, #287, slice 4 keyboard and focus plan`, first command `gh issue view 287` (plan, separate review, then wait for go).
+Next: `cartel, #287, slice 4 keyboard and focus build`, first command `gh issue view 287` (get Ant's go, then build from the plan there).
