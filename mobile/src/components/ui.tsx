@@ -16,7 +16,13 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import type { PageScroll } from '../hooks/usePageScroll';
 import { useBottomNavReserved } from '../navigation/bottomNavReserve';
 import { useTheme } from '../theme/ThemeProvider';
-import { pressFill, pressScale, pressScaleFill, useReduceMotion } from '../theme/motion';
+import {
+  pressFill,
+  pressScale,
+  pressScaleFill,
+  usePopupFade,
+  useReduceMotion,
+} from '../theme/motion';
 import { scrimColor, type Tokens } from '../theme/tokens';
 import { chipTone, expandableA11y } from '../lib/controlParts';
 import { acceptLocationLabel } from '../lib/itemLocationPicker';
@@ -1762,6 +1768,8 @@ export function Select<T extends string>({
   const styles = useMemo(() => createStyles(tokens), [tokens]);
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
+  const reduceMotion = useReduceMotion();
+  const fadeRef = usePopupFade(open);
 
   return (
     <View style={styles.field}>
@@ -1783,10 +1791,11 @@ export function Select<T extends string>({
       <Modal
         visible={open}
         transparent
-        animationType="fade"
+        animationType={reduceMotion ? 'none' : 'fade'}
         onRequestClose={() => setOpen(false)}
       >
         <Pressable
+          ref={fadeRef}
           style={styles.selectScrim}
           accessibilityLabel="Close"
           onPress={() => setOpen(false)}

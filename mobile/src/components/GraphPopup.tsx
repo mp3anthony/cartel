@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CloseIcon } from './HeaderIcons';
 import { HeaderCircleButton } from './ui';
-import { useReduceMotion } from '../theme/motion';
+import { usePopupFade, useReduceMotion } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import { scrimColor, type Tokens } from '../theme/tokens';
 
@@ -20,7 +20,8 @@ import { scrimColor, type Tokens } from '../theme/tokens';
  * centres it itself. The card comes first in the DOM so the close circle is the
  * first focusable element; the scrim is a sibling after it, hidden from assistive tech.
  * Dismiss: close circle, tap the scrim, Escape / system Back. The browser Back button does
- * not close it (no history entry is pushed).
+ * not close it (no history entry is pushed). On web the fade's duration and curves come from
+ * `usePopupFade` (`theme/motion.ts`).
  */
 export function GraphPopup({
   visible,
@@ -42,6 +43,7 @@ export function GraphPopup({
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
   const reduceMotion = useReduceMotion();
+  const fadeRef = usePopupFade(visible);
   const insets = useSafeAreaInsets();
 
   return (
@@ -53,6 +55,7 @@ export function GraphPopup({
       aria-label={title}
     >
       <View
+        ref={fadeRef}
         style={[
           styles.screen,
           {

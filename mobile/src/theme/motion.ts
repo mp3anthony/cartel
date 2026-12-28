@@ -1,5 +1,19 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from 'react';
+import {
+  AccessibilityInfo,
+  Platform,
+  StyleSheet,
+  type StyleProp,
+  type View,
+  type ViewStyle,
+} from 'react-native';
 
 /**
  * Press feedback for controls (#156), in one place. The curves and durations below are the
@@ -12,9 +26,10 @@ import { AccessibilityInfo, Platform, StyleSheet, type StyleProp, type ViewStyle
  * `as object` only when `Platform.OS === 'web'`, the same pattern as the drag handle in
  * `ReorderableList.tsx`.
  *
- * Rules: scale is instant on press (0ms) and eases back on release (quiet, exit curve);
+ * Rules: scale is instant on press (0ms) and eases back on release (quiet, enter curve);
  * the accent fill eases in slowly (feedback, enter curve) and out quickly (quiet, exit
- * curve). With Reduce Motion on, nothing scales and the fill is instant: the state still
+ * curve). Modal fades get the feedback duration and these curves from `usePopupFade`.
+ * With Reduce Motion on, nothing scales and the fill is instant: the state still
  * changes, it just does not move. The transition is declared on the *destination* state
  * (CSS uses the new state's transition), which is why rest and pressed differ.
  */
@@ -41,7 +56,7 @@ const fx = StyleSheet.create({
     ...webOnly({
       transitionProperty: 'transform',
       transitionDuration: motion.quiet,
-      transitionTimingFunction: motion.exit,
+      transitionTimingFunction: motion.enter,
     }),
   },
   scalePressed: {
@@ -84,7 +99,7 @@ const fx = StyleSheet.create({
     ...webOnly({
       transitionProperty: `transform, ${FILL_PROPS}`,
       transitionDuration: `${motion.quiet}, ${motion.quiet}, ${motion.quiet}, ${motion.quiet}`,
-      transitionTimingFunction: `${motion.exit}, ${motion.exit}, ${motion.exit}, ${motion.exit}`,
+      transitionTimingFunction: `${motion.enter}, ${motion.exit}, ${motion.exit}, ${motion.exit}`,
     }),
   },
   bothPressed: {
@@ -170,6 +185,28 @@ export function useReduceMotion(): boolean {
     () => reduceMotionEnabled,
     () => false,
   );
+}
+
+/**
+ * Web: gives react-native-web's Modal fade our duration and curves. Put the ref on the Modal's
+ * root child. Needed because react-native-web 0.21.2 `ModalAnimation.js` hard-codes 250ms and
+ * its own curves with no prop. If its DOM changes, the fade falls back to those defaults.
+ */
+export function usePopupFade(visible: boolean): RefObject<View | null> {
+  const ref = useRef<View>(null);
+  const reduceMotion = useReduceMotion();
+  useLayoutEffect(() => {
+    if (!web || reduceMotion) return;
+    let el = ref.current as unknown as HTMLElement | null;
+    // Climb to the animated element: the only child of the Modal's portal, which sits in <body>.
+    while (el?.parentElement && el.parentElement.parentElement !== document.body) {
+      el = el.parentElement;
+    }
+    if (!el || el.parentElement?.parentElement !== document.body) return;
+    el.style.animationDuration = motion.feedback;
+    el.style.animationTimingFunction = visible ? motion.enter : motion.exit;
+  }, [visible, reduceMotion]);
+  return ref;
 }
 
 /** Length of on-mount motion (#110, #145): within the decided 200-300ms. */
