@@ -10,7 +10,10 @@ export type LeaveConfirmText = {
   body: string;
   /** Null when there is nothing to copy (zero shared lists). */
   copyLabel: string | null;
+  /** The confirm button's spoken name. */
   confirmLabel: string;
+  /** Its visible words: shorter for the last member, to fit beside Cancel at 375px (#287). */
+  confirmText: string;
 };
 
 function listPhrase(count: number | null): string {
@@ -42,6 +45,7 @@ export function leaveConfirmText(input: {
       body: `You're the only member, so leaving deletes ${what} for good. Your personal lists stay with you.`,
       copyLabel,
       confirmLabel: 'Leave and delete household',
+      confirmText: 'Leave and delete',
     };
   }
 
@@ -49,7 +53,13 @@ export function leaveConfirmText(input: {
     ? "You'll lose access to the household's shop history. It stays with the other members. Your personal lists stay with you. To come back, you'll need an invite code."
     : `You'll lose access to ${listPhrase(sharedListCount)} and the household's shop history. They stay with the other members. Your personal lists stay with you. To come back, you'll need an invite code.`;
 
-  return { heading: 'Leave household?', body, copyLabel, confirmLabel: 'Leave household' };
+  return {
+    heading: 'Leave household?',
+    body,
+    copyLabel,
+    confirmLabel: 'Leave household',
+    confirmText: 'Leave household',
+  };
 }
 
 export function leftBannerText(input: {

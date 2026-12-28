@@ -3,8 +3,10 @@
  * no imports, so `scripts/check-list-screen-actions.mjs` can run it directly.
  */
 
-/** The confirm ticks carry their own labels so VoiceOver does not hear the control's name twice. */
+/** The confirm controls carry their own labels so VoiceOver does not hear a control's name twice. */
 export const CONFIRM_REMOVE_LIST_LABEL = 'Confirm remove list';
+/** The visible words on the red button; its spoken name stays the label above. */
+export const REMOVE_LIST_BUTTON_TEXT = 'Remove list';
 export const CONFIRM_SHARE_LIST_LABEL = 'Confirm share with household';
 export const STORE_OPTIONS_LABEL = 'Store options';
 export const CLOSE_STORE_OPTIONS_LABEL = 'Close store options';

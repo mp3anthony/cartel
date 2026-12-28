@@ -378,8 +378,9 @@ export function SettingsScreen({
 }
 
 /** The leave confirm card, composed here rather than widening `Confirm`: it needs a heading
- * and the optional copy tick, then the shared `ConfirmActions` pair. The tick's label is a
- * plain wrapping Text, not a `Row`, whose one-line label would clip at 375px. */
+ * and the optional copy tick, then the shared `ConfirmActions` in its `destructive` form. The
+ * tick's words wrap, so they are not a `CheckRow` (one line, would clip at 375px): a 44pt
+ * `Pressable` beside the circle toggles too, outside the tab order. */
 function LeaveCard({
   text,
   copyLists,
@@ -412,18 +413,23 @@ function LeaveCard({
               accessibilityLabel={text.copyLabel}
               disabled={leaving}
             />
-            <Text
+            <Pressable
               accessible={false}
-              style={styles.copyLabel}
-              onPress={leaving ? undefined : onToggleCopy}
+              tabIndex={-1}
+              disabled={leaving}
+              onPress={onToggleCopy}
+              style={styles.copyTarget}
             >
-              {text.copyLabel}
-            </Text>
+              <Text selectable={false} style={styles.copyLabel}>
+                {text.copyLabel}
+              </Text>
+            </Pressable>
           </View>
         ) : null}
         {error ? <ErrorNote message={error} /> : null}
         <ConfirmActions
           confirmLabel={text.confirmLabel}
+          confirmText={text.confirmText}
           onConfirm={onConfirm}
           onCancel={onCancel}
           busy={leaving}
@@ -565,10 +571,16 @@ function createStyles(tokens: Tokens) {
     copyRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: tokens.space.sm,
+      gap: 0,
+    },
+    copyTarget: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: tokens.minTouchTarget,
+      justifyContent: 'center',
     },
     copyLabel: {
-      flexShrink: 1,
+      paddingLeft: tokens.space.sm,
       fontSize: tokens.fontSize.body,
       color: tokens.color.textPrimary,
     },
