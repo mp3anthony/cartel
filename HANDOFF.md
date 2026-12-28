@@ -1,14 +1,14 @@
 # HANDOFF
 > Current state and carry-over only. Rewritten at every wrap-up.
 ## State (2026-12-28)
-- #287 ("Design clean-up"): slice 1 of 8 done (PR #291). Slice 2 (motion) is planned and reviewed, not built; Ant will build it in a fresh session. Plan and decisions are in #287.
-- `main` is 0.0.79. Production holds real user data.
+- #287 ("Design clean-up"): slices 1 and 2 of 8 done (PRs #291, #293). Next is planning slice 3 (shapes and wording).
+- `main` is 0.0.80. Production holds real user data.
 - 8 local branches with unpushed commits are kept (names in #272).
 ## Carry-over
 - Ant to decide on the Expo plugin skills (some run commands unasked; `eas-workflows` broadest: any `eas-cli` or `node` command). Off: `claude plugin disable expo@claude-plugins-official`. Auth Expo at first use.
 - Ant: #266 root-session check (criteria in #266).
 - `migration_106` schema drop is overdue (`docs/environment.md`); needs Ant's go.
-- iPhone checks open: Cancel and red button on the four permanent confirms; keyboard stays open on the "Share with" words (History pop-up too); a fast double tap on Delete in the History pop-up does not hit the red button; Shopping Mode tag saves; dimmed tick in the item location picker (`docs/context/brand.md`, Confirm actions); #123 drag auto-scroll; VoiceOver (permanent action buttons; "Done" / "Report issue" unconfirmed), 120 Hz, Safari touch while scrolling, keyboard open.
+- iPhone checks open: slice 2 motion (list in #287, "Slice 2 done"); Cancel and red button on the four permanent confirms; keyboard stays open on the "Share with" words (History pop-up too); a fast double tap on Delete in the History pop-up does not hit the red button; Shopping Mode tag saves; dimmed tick in the item location picker (`docs/context/brand.md`, Confirm actions); #123 drag auto-scroll; VoiceOver (permanent action buttons; "Done" / "Report issue" unconfirmed), 120 Hz, Safari touch while scrolling, keyboard open.
 - Small app fix not done: iOS location prompt still says adding a supermarket.
 - Stubs to grill: #151 (parked), #253, #254, #255, #259, #264.
 - `CHANGE-LOG.md` rows await triage (suggested: sign-in hardening, rename household, names, graphs).
@@ -16,4 +16,4 @@
 - Unlogged lag issue: Ant will log it.
 - The private Design Reference page (the published copy of the old HTML page) still exists and is no longer updated. The old reference images are still stored in it. Removing either needs Ant's go.
 - Follow-up: a shared tool entry needs updating (changed, 2026-12-28).
-Next: `cartel, #287, slice 2 motion build`, first command `gh issue view 287` (opening "Slice 2 plan").
+Next: `cartel, #287, slice 3 shapes and wording planning`, first command `gh issue view 287` (ask what replaces the dash in new list names).
