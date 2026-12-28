@@ -24,6 +24,7 @@ import {
   nextScrollOffset,
   targetIndex,
 } from '../lib/dragReorder';
+import { easeEnter } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
 
@@ -72,7 +73,7 @@ export type ReorderableListProps<T extends { id: string }> = {
   autoScroll?: PageScroll;
 };
 
-const SETTLE_MS = 120;
+const SETTLE_MS = 150;
 
 export function ReorderableList<T extends { id: string }>({
   items,
@@ -315,6 +316,7 @@ export function ReorderableList<T extends { id: string }>({
         Animated.timing(value, {
           toValue: shift,
           duration: SETTLE_MS,
+          easing: easeEnter,
           useNativeDriver: false,
         }).start();
       }
