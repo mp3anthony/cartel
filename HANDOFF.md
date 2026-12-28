@@ -16,5 +16,4 @@
 - Unlogged lag issue: Ant will log it.
 - The private Design Reference page (the published copy of the old HTML page) still exists and is no longer updated. The old reference images are still stored in it. Removing either needs Ant's go.
 - Seen while planning slice 3, not in any issue: the Stores screen's "Find stores near me" rows can cut off the distance; duplicating a list named with a date suggests a wrong copy number in place of the year (`mobile/src/lib/duplicateName.ts`).
-- Follow-up: a shared tool entry needs updating (changed, 2026-12-28).
 Next: `cartel, #287, slice 4 keyboard and focus plan`, first command `gh issue view 287` (plan, separate review, then wait for go).
