@@ -22,6 +22,7 @@ One line each. These were learned the hard way; do not relitigate them. Producti
 - Verify the built output, not just the dev server: `npx expo export --platform web` caught the favicon-swallow bug in `public/index.html`.
 - Native builds never run; iPhone Safari web and PWA is the tested surface. Native-only breakage is expected but undiscovered, including the iOS light and dark icon switch and the Android monochrome icon.
 - To check layout, focus or keyboard behaviour without production data, render the real components through the installed react-native-web into a static page and open it in headless Chrome at 375px (theme, safe area and icons stubbed). This confirmed the clipped focus ring and the 40px tick target in #287. It says nothing about Safari.
+- A new worktree has no `mobile/.env`, and a deny rule blocks copying it: check screens that need it on the PR's Vercel preview (it signs in a new anonymous user in production). If the browser window will not narrow to 375px, inject a same-origin 375px iframe (#287).
 
 ## Supabase
 
