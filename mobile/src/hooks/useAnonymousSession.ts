@@ -68,7 +68,7 @@ export function useAnonymousSession(client: SupabaseClient): SessionState {
           // Anonymous sign-in is a project-level toggle, and this is the error you
           // get when it is off. Naming it saves a long hunt through client code for
           // a problem that is not in the client at all.
-          message: `${signIn.error.message} — check that anonymous sign-ins are enabled for this Supabase project.`,
+          message: `${signIn.error.message} (Check that anonymous sign-ins are enabled for this Supabase project.)`,
         });
         return;
       }

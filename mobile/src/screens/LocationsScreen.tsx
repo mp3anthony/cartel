@@ -288,7 +288,7 @@ export function LocationsScreen({ client, navigation, onListsChanged, route }: P
               <StorePickerRow
                 key={result.id}
                 chain={chainByLocationId.get(result.id) ?? null}
-                label={`${result.name} — ~${formatDistance(result.distanceM)} away`}
+                label={`${result.name} · ~${formatDistance(result.distanceM)} away`}
                 storeName={result.name}
                 selected={result.id === selected?.id}
                 onSelect={() => void handleSelect(result.id, result.name)}

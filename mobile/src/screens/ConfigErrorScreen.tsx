@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { cardCorners } from '../theme/corners';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
 
@@ -59,7 +60,7 @@ function createStyles(tokens: Tokens) {
     },
     card: {
       backgroundColor: tokens.color.surface,
-      borderRadius: tokens.radius.lg,
+      ...cardCorners(tokens.radius.lg),
       padding: tokens.space.lg,
       ...tokens.elevation.card,
     },

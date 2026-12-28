@@ -53,7 +53,7 @@ Source file: `mobile/src/theme/tokens.ts`. Default theme: follows the device (Sy
 - Never switch off the phone's own text size setting.
 
 ## Shape, spacing and layout
-- **Corner sizes:** 8 for small marks, 14 for rows and typing boxes, 20 for cards and pop-ups, 999 for pills.
+- **Corner sizes:** 8 for small marks, 14 for rows and typing boxes, 20 for cards and pop-ups, 999 for pills. Cards and pop-ups take their corners from `cardCorners` (`mobile/src/theme/corners.ts`); rows inside the `Select` pop-up use `cardCorners` with 12.
 - **Depth:** one card shadow: 4 down, 16 blur, 0.08 strength in both themes. Its colour is `#2B2320` in light and black in dark, because a cream shadow would glow. No glass.
 - **Page:** one column, widest 480, side margins 24.
 - **Breakpoints:** none.

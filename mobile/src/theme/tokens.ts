@@ -32,6 +32,7 @@ export type Palette = {
   negative: string;
 };
 
+// `mobile/public/index.html` copies these values (no script checks that page).
 const lightPalette: Palette = {
   ground: '#FAF6F1',
   surface: '#FFFFFF',
@@ -88,7 +89,7 @@ const radius = { sm: 8, md: 14, lg: 20, pill: 999 } as const;
 const fontSize = { caption: 13, control: 15, body: 16, title: 22, display: 30 } as const;
 const minTouchTarget = 44;
 /** Pills are drawn 36pt tall inside the 44pt hit area (#245 slice 3c). */
-const control = { pillHeight: 36, pillPaddingX: 14 } as const;
+const control = { pillHeight: 36, pillPaddingX: space.md } as const;
 
 type Elevation = {
   card: {

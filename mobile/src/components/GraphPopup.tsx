@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CloseIcon } from './HeaderIcons';
 import { HeaderCircleButton } from './ui';
 import { usePopupFade, useReduceMotion } from '../theme/motion';
+import { cardCorners } from '../theme/corners';
 import { useTheme } from '../theme/ThemeProvider';
 import { scrimColor, type Tokens } from '../theme/tokens';
 
@@ -115,7 +116,7 @@ function createStyles(tokens: Tokens) {
       maxWidth: 480,
       maxHeight: '85%',
       backgroundColor: tokens.color.surface,
-      borderRadius: tokens.radius.lg,
+      ...cardCorners(tokens.radius.lg),
       padding: tokens.space.md,
       gap: tokens.space.sm,
       ...tokens.elevation.card,

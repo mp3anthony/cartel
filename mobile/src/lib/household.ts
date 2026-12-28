@@ -42,7 +42,7 @@ const MESSAGES: Record<string, string> = {
   not_list_owner: 'Only the person who made a list can share it.',
   already_shared: 'That list is already shared with your household.',
   item_not_tagged: 'This item needs an item location before it can be corrected.',
-  correction_matches_current: "That's already where this item is — nothing to correct.",
+  correction_matches_current: "That's already where this item is, so there's nothing to correct.",
   already_voted: 'You already proposed or confirmed this correction. It needs a different person to confirm it.',
   nothing_checked:
     'Nothing new is checked since the last finish. Someone else may have just recorded this shop.',

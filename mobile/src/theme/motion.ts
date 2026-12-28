@@ -33,6 +33,7 @@ import {
  * changes, it just does not move. The transition is declared on the *destination* state
  * (CSS uses the new state's transition), which is why rest and pressed differ.
  */
+// `mobile/public/index.html` copies these values (no script checks that page).
 export const motion = {
   enter: 'cubic-bezier(.22,.31,0,1)',
   exit: 'cubic-bezier(.69,0,0,1)',
