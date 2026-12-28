@@ -46,6 +46,10 @@ _Avoid_: Competitor styling
 The floating pill at the bottom of every screen (built in #158, replacing the hamburger): Home, Lists, Stores, History and the Settings gear (icon only) as its last item. The current section is ringed, the gear included on Settings (Feedback rings nothing). The pill hides while the on-screen keyboard is up and in Shopping Mode, which keeps only the back circle. The dashboard is called "Home" here.
 _Avoid_: Tab bar, menu, drawer, sidebar
 
+**Focus ring**:
+The accent ring round the control that has keyboard focus (web, #287), separate from the bottom nav's ring for the current section. It shows once Tab is pressed and goes on the next tap or click. Limit: the browser's own ring can still show when a text box is tapped, on the first Tab in from the address bar, and after Tab then a click on a button that leaves focus in the text box.
+_Avoid_: Selection ring, highlight
+
 **Settings gear**:
 The icon-only fifth item in the bottom nav (accessibility label "Settings"); a nav link like the others, ringed while Settings is open. Hides with the bottom nav. It opens Settings, see `household.md`.
 _Avoid_: Menu, cog

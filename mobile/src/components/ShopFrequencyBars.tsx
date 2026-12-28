@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ringFlush } from '../theme/focusRing';
 import { useMountProgress } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
@@ -90,6 +91,7 @@ export function ShopFrequencyBars({
                       <Pressable
                         key={segment.key}
                         accessible={false}
+                        tabIndex={-1}
                         onPress={() => onSegmentPress(bucket, segment.key)}
                         style={({ pressed }) => [segmentStyle, pressed && styles.segmentPressed]}
                       />
@@ -131,6 +133,7 @@ export function ShopFrequencyBars({
         if (describe && onColumnPress && bucket.count > 0) {
           return (
             <Pressable
+              {...ringFlush}
               key={bucket.start.getTime()}
               accessibilityRole="button"
               accessibilityLabel={`${describe(bucket)}, shows these shops in History`}

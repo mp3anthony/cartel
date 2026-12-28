@@ -177,6 +177,7 @@ function createStyles(tokens: Tokens) {
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: tokens.space.xs,
+      borderRadius: tokens.radius.pill,
     },
     label: {
       fontSize: tokens.fontSize.body,

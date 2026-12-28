@@ -57,6 +57,7 @@ Source file: `mobile/src/theme/tokens.ts`. Default theme: follows the device (Sy
 - **Depth:** one card shadow: 4 down, 16 blur, 0.08 strength in both themes. Its colour is `#2B2320` in light and black in dark, because a cream shadow would glow. No glass.
 - **Page:** one column, widest 480, side margins 24.
 - **Breakpoints:** none.
+- **Focus ring:** keyboard focus is a 2px accent ring with a 2px gap, round the drawn shape; chart columns and the drag handle have no added gap. A focused current section in the bottom nav shows two rings, its own and the focus ring outside it.
 - **Fixed bars:** the bottom pill nav takes up its own space under the page, so nothing scrolls beneath it. It hides while the keyboard is up.
 - **Shopping Mode:** back circle only, no bottom nav, as little decoration as possible. It is used one-handed, mid-aisle and in a hurry, so it must read at arm's length. It uses the same text and touch sizes as other screens. Other screens can be more considered.
 

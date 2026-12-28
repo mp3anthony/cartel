@@ -34,6 +34,7 @@ import { LocationCatalogScreen } from './src/screens/LocationCatalogScreen';
 import { LocationsScreen } from './src/screens/LocationsScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { ShoppingScreen } from './src/screens/ShoppingScreen';
+import { FocusRing } from './src/theme/focusRing';
 import { ThemeProvider, useTheme, useThemeMode } from './src/theme/ThemeProvider';
 import type { Tokens } from './src/theme/tokens';
 
@@ -101,6 +102,7 @@ export default function App() {
         )}
         <ThemedStatusBar />
         <ThemedPwaChrome />
+        <FocusRing />
       </SafeAreaProvider>
     </ThemeProvider>
   );

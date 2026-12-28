@@ -848,7 +848,7 @@ export function ListDetailScreen({
           nameEditor.editing
         }
         handleIcon={<DragHandleIcon />}
-        handleLabel={(item) => `Drag to reorder ${item.name}`}
+        handleLabel={(item) => `Reorder ${item.name}`}
         onDrop={(itemId, beforeId, afterId) => dropItem(itemId, beforeId, afterId, loadedItems)}
         renderRow={(item, handle) => {
           // The section this item already has at the attached store, if any: only

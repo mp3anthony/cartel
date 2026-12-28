@@ -6,6 +6,7 @@ import { CloseIcon } from './HeaderIcons';
 import { HeaderCircleButton } from './ui';
 import { usePopupFade, useReduceMotion } from '../theme/motion';
 import { cardCorners } from '../theme/corners';
+import { noScrollerFocus, noTabStop, RING_SPACE } from '../theme/focusRing';
 import { useTheme } from '../theme/ThemeProvider';
 import { scrimColor, type Tokens } from '../theme/tokens';
 
@@ -78,6 +79,7 @@ export function GraphPopup({
           </View>
           {pinned ? <View>{pinned}</View> : null}
           <ScrollView
+            {...noScrollerFocus}
             style={styles.body}
             contentContainerStyle={styles.bodyContent}
             keyboardShouldPersistTaps="handled"
@@ -90,10 +92,10 @@ export function GraphPopup({
         {/* After the card in the DOM so focus starts on the close circle; painted under it
             by the card's zIndex. */}
         <Pressable
+          {...noTabStop}
           accessible={false}
           importantForAccessibility="no"
           aria-hidden
-          focusable={false}
           onPress={onClose}
           style={styles.scrim}
         />
@@ -139,11 +141,15 @@ function createStyles(tokens: Tokens) {
     body: {
       flexGrow: 0,
       flexShrink: 1,
+      // With the content's equal padding: room for focus rings inside the scroller's clip,
+      // without moving anything.
+      margin: -RING_SPACE,
       // Keeps a scroll at the end of the body from chaining to the page behind.
       ...(Platform.OS === 'web' ? ({ overscrollBehavior: 'contain' } as object) : {}),
     },
     bodyContent: {
       gap: tokens.space.sm,
+      padding: RING_SPACE,
     },
     scrim: {
       position: 'absolute',
