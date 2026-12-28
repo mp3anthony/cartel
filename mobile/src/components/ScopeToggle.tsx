@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PERSONAL_SEGMENT_LABEL, sharedSegmentLabel } from '../lib/listScreenActions';
+import { ringInner } from '../theme/focusRing';
 import { pressFill, pressScale, useReduceMotion } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
@@ -76,6 +77,7 @@ function Segment({
 
   return (
     <Pressable
+      {...ringInner}
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ checked: selected, disabled }}

@@ -11,6 +11,7 @@ import {
   AccessibilityInfo,
   Animated,
   PanResponder,
+  Platform,
   StyleSheet,
   View,
   type LayoutChangeEvent,
@@ -24,6 +25,7 @@ import {
   nextScrollOffset,
   targetIndex,
 } from '../lib/dragReorder';
+import { ringFlush } from '../theme/focusRing';
 import { easeEnter } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
@@ -40,6 +42,9 @@ import type { Tokens } from '../theme/tokens';
  * press) and a grab cursor. `onPanResponderTerminationRequest` is false so the page's
  * `ScrollView` cannot take the gesture back mid-drag. Whether iOS Safari honours all of
  * that is what the spike on Ant's iPhone settles (docs/lessons.md).
+ *
+ * The handle is also a tab stop: with it focused, the up and down arrow keys move the item one
+ * place. A press on it does not take focus, so an open keyboard stays as it is.
  *
  * While a drag is live the rows come from a frozen snapshot, so a Realtime refresh
  * cannot reflow them under the finger. The dragged row follows the finger (`dy`), the
@@ -343,11 +348,13 @@ export function ReorderableList<T extends { id: string }>({
 
   return (
     <View>
-      {shown.map((item) => {
+      {shown.map((item, index) => {
         const dragging = item.id === dragId;
         const handle = (
           <DragHandle
             label={handleLabel(item)}
+            position={index + 1}
+            count={shown.length}
             disabled={disabled}
             dimmed={dimmed}
             onStep={(direction) => step(item.id, direction)}
@@ -379,6 +386,8 @@ export function ReorderableList<T extends { id: string }>({
 
 function DragHandle({
   label,
+  position,
+  count,
   disabled,
   dimmed,
   onStep,
@@ -388,6 +397,9 @@ function DragHandle({
   children,
 }: {
   label: string;
+  /** 1-based place in the list, and the list's length. */
+  position: number;
+  count: number;
   disabled: boolean;
   dimmed: boolean;
   onStep: (direction: -1 | 1) => void;
@@ -416,9 +428,42 @@ function DragHandle({
     }),
   ).current;
 
+  // Web-only DOM props, not in the React Native types.
+  const webProps =
+    Platform.OS === 'web'
+      ? ({
+          'aria-orientation': 'vertical',
+          // A tap or click must not take focus from a text box.
+          onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault(),
+          onKeyDown: (event: KeyDownEvent) => {
+            const direction = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+
+            if (direction === 0 || event.altKey || event.ctrlKey || event.metaKey) {
+              return;
+            }
+
+            event.preventDefault();
+            const node = event.currentTarget;
+            onStep(direction);
+            requestAnimationFrame(() => node.scrollIntoView({ block: 'nearest' }));
+          },
+        } as object)
+      : null;
+
   return (
     <View
       {...responder.panHandlers}
+      {...webProps}
+      {...ringFlush}
+      // Always a tab stop, also while disabled, so focus is never dropped mid-reorder.
+      tabIndex={0}
+      // The value rises as the item moves up, as a slider's up arrow does.
+      aria-valuemin={1}
+      aria-valuemax={count}
+      aria-valuenow={count + 1 - position}
+      aria-valuetext={`Position ${position} of ${count}`}
+      // Not `disabled`: `accessibilityState` does not reach the browser.
+      aria-disabled={dimmed}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
@@ -441,6 +486,15 @@ function DragHandle({
   );
 }
 
+type KeyDownEvent = {
+  key: string;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  preventDefault: () => void;
+  currentTarget: HTMLElement;
+};
+
 function createStyles(tokens: Tokens) {
   return StyleSheet.create({
     // 44pt wide, full row tall; the web-only properties are what keep iOS Safari from
@@ -452,6 +506,7 @@ function createStyles(tokens: Tokens) {
       alignItems: 'center',
       justifyContent: 'center',
       marginLeft: -tokens.space.sm,
+      borderRadius: tokens.radius.sm,
       ...({
         touchAction: 'none',
         userSelect: 'none',

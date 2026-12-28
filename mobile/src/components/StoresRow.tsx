@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { chainColor, chainRingColor } from '../theme/chainColors';
+import { RING_SPACE } from '../theme/focusRing';
 import { pressScale, useReduceMotion } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
@@ -39,6 +40,7 @@ export function StoresRow({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      style={styles.scroller}
       contentContainerStyle={styles.content}
     >
       {stores.map((store) => {
@@ -80,7 +82,13 @@ export function StoresRow({
 
 function createStyles(tokens: Tokens) {
   return StyleSheet.create({
+    // With the content's equal padding: room for a tile's focus ring inside the scroller's
+    // clip, without moving anything.
+    scroller: {
+      margin: -RING_SPACE,
+    },
     content: {
+      padding: RING_SPACE,
       alignItems: 'flex-start',
       gap: tokens.space.sm,
     },
@@ -89,6 +97,7 @@ function createStyles(tokens: Tokens) {
       minHeight: tokens.minTouchTarget,
       alignItems: 'center',
       gap: tokens.space.xs,
+      borderRadius: tokens.radius.md,
     },
     circle: {
       width: CIRCLE,

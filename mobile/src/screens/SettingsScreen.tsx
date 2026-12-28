@@ -36,6 +36,7 @@ import {
 import { leaveConfirmText, leftBannerText } from '../lib/leaveHouseholdText';
 import { planAfterLeave } from '../navigation/afterLeave';
 import type { RootStackParamList } from '../navigation/types';
+import { ringInner } from '../theme/focusRing';
 import { pressFill, pressScale, useReduceMotion } from '../theme/motion';
 import { useTheme, useThemeMode } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
@@ -234,6 +235,7 @@ export function SettingsScreen({
   return (
     <Screen edges={NAVIGATOR_EDGES} align="top" scroll>
       <Pressable
+        {...ringInner}
         accessibilityRole="button"
         accessibilityLabel="Report issue"
         onPress={() => navigation.navigate('Feedback', { fromScreen: 'Settings' })}

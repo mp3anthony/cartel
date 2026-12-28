@@ -16,6 +16,7 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import type { PageScroll } from '../hooks/usePageScroll';
 import { useBottomNavReserved } from '../navigation/bottomNavReserve';
 import { cardCorners } from '../theme/corners';
+import { noTabStopButton, ringInner } from '../theme/focusRing';
 import { useTheme } from '../theme/ThemeProvider';
 import {
   pressFill,
@@ -197,6 +198,7 @@ export function PrimaryButton({
 
   return (
     <Pressable
+      {...ringInner}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: inactive, busy }}
@@ -270,6 +272,7 @@ export function SecondaryButton({
 
   return (
     <Pressable
+      {...ringInner}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
@@ -345,6 +348,7 @@ export function Chip({
 
   return (
     <Pressable
+      {...ringInner}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       {...expandableA11y(expanded, disabled)}
@@ -629,6 +633,7 @@ export function CheckTarget({
 
   return (
     <Pressable
+      {...ringInner}
       accessibilityRole="checkbox"
       accessibilityLabel={accessibilityLabel}
       // Both spellings of the same fact, and both are needed. `accessibilityState` is
@@ -735,6 +740,7 @@ export function IconButton({
   // accent fill on press (#156). No ring at rest.
   return (
     <Pressable
+      {...ringInner}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
@@ -806,6 +812,7 @@ export function HeaderCircleButton({
 
   return (
     <Pressable
+      {...ringInner}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, busy }}
@@ -1009,6 +1016,7 @@ export function CompactItemRow({
           ) : onRename ? (
             <>
               <Pressable
+                {...ringInner}
                 accessibilityRole="checkbox"
                 accessibilityLabel={name}
                 // Both spellings — see CheckTarget for why react-native-web 0.21 needs both.
@@ -1163,6 +1171,7 @@ export function QuantityControl({
 
   return (
     <Pressable
+      {...ringInner}
       accessibilityRole="button"
       accessibilityLabel={`Quantity ${quantity} of ${name}, change`}
       accessibilityState={{ disabled }}
@@ -1497,6 +1506,7 @@ function DangerButton({
 
   return (
     <Pressable
+      {...ringInner}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: inactive, busy }}
@@ -1795,13 +1805,8 @@ export function Select<T extends string>({
         animationType={reduceMotion ? 'none' : 'fade'}
         onRequestClose={() => setOpen(false)}
       >
-        <Pressable
-          ref={fadeRef}
-          style={styles.selectScrim}
-          accessibilityLabel="Close"
-          onPress={() => setOpen(false)}
-        >
-          <View style={styles.selectPopover} onStartShouldSetResponder={() => true}>
+        <View ref={fadeRef} style={styles.selectScreen}>
+          <View style={styles.selectPopover}>
             {/* Not `Row`: these need their own corners, and `Row` is shared. */}
             {options.map((option) => (
               <Pressable
@@ -1825,7 +1830,16 @@ export function Select<T extends string>({
               </Pressable>
             ))}
           </View>
-        </Pressable>
+          {/* After the popover in the DOM so focus starts on the first option; painted under it
+              by the popover's zIndex. A pointer and VoiceOver reach it, the keyboard never does
+              (Escape closes). */}
+          <Pressable
+            {...noTabStopButton}
+            accessibilityLabel="Close"
+            onPress={() => setOpen(false)}
+            style={styles.selectScrim}
+          />
+        </View>
       </Modal>
     </View>
   );
@@ -1912,6 +1926,7 @@ function createStyles(tokens: Tokens) {
       fontWeight: '600',
     },
     disclosure: {
+      borderRadius: tokens.radius.sm,
       flexDirection: 'row',
       alignItems: 'center',
       gap: tokens.space.sm,
@@ -2185,15 +2200,17 @@ function createStyles(tokens: Tokens) {
       minHeight: 52,
       paddingVertical: tokens.space.sm,
     },
-    // List detail (#102): the circle is its own 44pt target. Its left edge is the row's
-    // edge; the negative margin (net of compactLine's xs gap) pulls the name back to the
-    // divider's inset (24 + 16 = 40).
+    // List detail (#102): the circle is its own 44pt target. The box starts xs left of the
+    // circle, in compactLine's empty gap, and its padding puts the circle back; it ends where
+    // the name begins, at the divider's inset (24 + 16 = 40), so the name does not cover it.
     compactCircleTarget: {
       width: tokens.minTouchTarget,
       minHeight: 52,
       justifyContent: 'center',
       alignItems: 'flex-start',
-      marginRight: tokens.space.lg + tokens.space.md - tokens.minTouchTarget - tokens.space.xs,
+      marginLeft: -tokens.space.xs,
+      paddingLeft: tokens.space.xs,
+      marginRight: -tokens.space.xs,
     },
     compactNameTarget: {
       flex: 1,
@@ -2480,14 +2497,22 @@ function createStyles(tokens: Tokens) {
       fontSize: tokens.fontSize.body,
       color: tokens.color.textSecondary,
     },
-    selectScrim: {
+    selectScreen: {
       flex: 1,
-      backgroundColor: scrimColor,
       justifyContent: 'center',
       alignItems: 'center',
       padding: tokens.space.lg,
     },
+    selectScrim: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      backgroundColor: scrimColor,
+    },
     selectPopover: {
+      zIndex: 1,
       width: '100%',
       maxWidth: 400,
       backgroundColor: tokens.color.surface,
