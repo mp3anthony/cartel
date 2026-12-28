@@ -1,7 +1,7 @@
 # HANDOFF
 > Current state and carry-over only. Rewritten at every wrap-up.
 ## State (2026-12-28)
-- #287 ("Design clean-up"): slice 1 of 8 done (PR #291). Next is slice 2 (motion); progress and owner decisions are in #287.
+- #287 ("Design clean-up"): slice 1 of 8 done (PR #291). Slice 2 (motion) is planned and reviewed, not built; Ant will build it in a fresh session. Plan and decisions are in #287.
 - `main` is 0.0.79. Production holds real user data.
 - 8 local branches with unpushed commits are kept (names in #272).
 ## Carry-over
@@ -16,4 +16,4 @@
 - Unlogged lag issue: Ant will log it.
 - The private Design Reference page (the published copy of the old HTML page) still exists and is no longer updated. The old reference images are still stored in it. Removing either needs Ant's go.
 - Follow-up: a shared tool entry needs updating (changed, 2026-12-28).
-Next: `cartel, #287, slice 2 motion`, first command `gh issue view 287`.
+Next: `cartel, #287, slice 2 motion build`, first command `gh issue view 287` (opening "Slice 2 plan").
