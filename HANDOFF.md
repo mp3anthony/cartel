@@ -1,7 +1,7 @@
 # HANDOFF
 > Current state and carry-over only. Rewritten at every wrap-up.
 ## State (2026-12-28)
-- #287 ("Design clean-up"): slices 1 and 2 of 8 done (PRs #291, #293). Next is planning slice 3 (shapes and wording).
+- #287 ("Design clean-up"): slices 1 and 2 of 8 done (PRs #291, #293). Slice 3 (shapes and wording) is planned, reviewed and has Ant's go; the plan is in #287. Build it next.
 - `main` is 0.0.80. Production holds real user data.
 - 8 local branches with unpushed commits are kept (names in #272).
 ## Carry-over
@@ -15,5 +15,6 @@
 - Test data: lists "ZZ test 102" (59344e62-4855-4942-acda-d3d45f8fe244) and "ZZ test 111" (5a348252-1488-4cf2-9d02-a904ba20546a). Delete by id only.
 - Unlogged lag issue: Ant will log it.
 - The private Design Reference page (the published copy of the old HTML page) still exists and is no longer updated. The old reference images are still stored in it. Removing either needs Ant's go.
+- Seen while planning slice 3, not in any issue: the Stores screen's "Find stores near me" rows can cut off the distance; duplicating a list named with a date suggests a wrong copy number in place of the year (`mobile/src/lib/duplicateName.ts`).
 - Follow-up: a shared tool entry needs updating (changed, 2026-12-28).
-Next: `cartel, #287, slice 3 shapes and wording planning`, first command `gh issue view 287` (ask what replaces the dash in new list names).
+Next: `cartel, #287, slice 3 shapes and wording build`, first command `gh issue view 287` (go already given; build from "Slice 3 plan").
