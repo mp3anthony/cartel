@@ -162,7 +162,7 @@ export function FeedbackScreen({ navigation, route, client }: Props) {
       } = await client.auth.getUser();
       if (!user) {
         setBusy(false);
-        setError('Your session has expired — please reload and try again.');
+        setError('Your session has expired. Please reload and try again.');
         return;
       }
 
@@ -195,7 +195,7 @@ export function FeedbackScreen({ navigation, route, client }: Props) {
   if (submitted) {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <Banner message="Thanks — this has been sent through." />
+        <Banner message="Thanks, this has been sent through." />
         <PrimaryButton label="Done" onPress={() => navigation.goBack()} />
       </Screen>
     );
@@ -206,7 +206,7 @@ export function FeedbackScreen({ navigation, route, client }: Props) {
       <Heading>Report an issue</Heading>
       <Body>
         This goes straight into the project's issue tracker for a human to
-        triage — there's no reply loop, so don't expect a response here.
+        triage. There's no reply loop, so don't expect a response here.
       </Body>
 
       {storeLine ? <Body>{`Store: ${storeLine}`}</Body> : null}
@@ -224,7 +224,7 @@ export function FeedbackScreen({ navigation, route, client }: Props) {
         value={title}
         onChangeText={setTitle}
         editable={!busy}
-        placeholder="Short summary — leave blank and we'll make one"
+        placeholder="Leave blank and we'll make one"
       />
 
       <Field

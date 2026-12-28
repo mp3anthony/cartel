@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -9,7 +9,6 @@ import {
   Body,
   ErrorNote,
   NAVIGATOR_EDGES,
-  Row,
   Screen,
   SecondaryButton,
 } from '../components/ui';
@@ -230,7 +229,7 @@ export function DashboardScreen({
     try {
       // Personal by default, matching the manual composer's own starting state
       // (ListsScreen's `beginComposing`); renameable/promotable afterward like any other.
-      const name = `${locationName(locationId)} — ${formatToday()}`;
+      const name = `${locationName(locationId)} · ${formatToday()}`;
       const createOutcome = await createList(client, name, null);
 
       if (!createOutcome.ok) {
@@ -342,10 +341,11 @@ export function DashboardScreen({
         <Body>No stores nearby right now.</Body>
       ) : (
         nearbyState.results.map((result) => (
-          <Row
+          <NearbyStoreRow
             key={result.id}
-            leading={<StoreBadge chain={locationChain(result.id)} />}
-            label={`${result.name} — ${roundToNearest10(result.distanceM)}m away`}
+            chain={locationChain(result.id)}
+            name={result.name}
+            distance={`${roundToNearest10(result.distanceM)}m away`}
             onPress={() => void startOrContinueAtLocation(result.id)}
           />
         ))
@@ -395,6 +395,37 @@ export function DashboardScreen({
   );
 }
 
+/** A nearby store: the name wraps in full, with the distance underneath. */
+function NearbyStoreRow({
+  chain,
+  name,
+  distance,
+  onPress,
+}: {
+  chain: string | null;
+  name: string;
+  distance: string;
+  onPress: () => void;
+}) {
+  const tokens = useTheme();
+  const styles = useMemo(() => createStyles(tokens), [tokens]);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, ${distance}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <StoreBadge chain={chain} />
+      <View style={styles.rowText}>
+        <Text style={styles.rowTitle}>{name}</Text>
+        <Text style={styles.rowSecondary}>{distance}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 function formatToday(): string {
   return new Date().toLocaleDateString(undefined, {
     year: 'numeric',
@@ -415,6 +446,32 @@ function createStyles(tokens: Tokens) {
     },
     nearby: {
       gap: tokens.space.sm,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: tokens.space.md,
+      minHeight: tokens.minTouchTarget,
+      paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.sm,
+      backgroundColor: tokens.color.surface,
+      borderRadius: tokens.radius.md,
+    },
+    rowPressed: {
+      backgroundColor: tokens.color.surfaceSunken,
+    },
+    rowText: {
+      flex: 1,
+      minWidth: 0,
+      gap: tokens.space.xs,
+    },
+    rowTitle: {
+      fontSize: tokens.fontSize.body,
+      color: tokens.color.textPrimary,
+    },
+    rowSecondary: {
+      fontSize: tokens.fontSize.caption,
+      color: tokens.color.textSecondary,
     },
   });
 }

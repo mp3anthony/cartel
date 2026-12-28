@@ -87,35 +87,48 @@
       matters — #root fills in well under the delay.
     -->
     <style id="cartel-boot-fallback-style">
+      /* Copied by hand from mobile/src/theme/tokens.ts (this page cannot import it), and the
+         motion values from mobile/src/theme/motion.ts. Change them together. */
       #cartel-boot-fallback {
-        display: none;
-        position: fixed;
-        inset: 0;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 16px;
-        padding: 24px;
-        text-align: center;
+        --ground: #FAF6F1; --text: #2B2320; --text-quiet: #6B5D54;
+        --accent: #C2410C; --accent-pressed: #9A340A; --accent-contrast: #FFFFFF;
+        display: none; position: fixed; inset: 0;
+        flex-direction: column; align-items: center; justify-content: center;
+        gap: 16px; padding: 24px; text-align: center;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        color: #F2E9DC;
-        background-color: #15110D;
+        color: var(--text); background-color: var(--ground);
       }
-      @media (prefers-color-scheme: light) {
+      @media (prefers-color-scheme: dark) {
         #cartel-boot-fallback {
-          color: #1A140D;
-          background-color: #FAF6F1;
+          --ground: #15110D; --text: #F2E9DC; --text-quiet: #B7A996;
+          --accent: #C9A227; --accent-pressed: #E6BC3A; --accent-contrast: #15110D;
         }
       }
+      #cartel-boot-fallback p { margin: 0; }
+      #cartel-boot-fallback .title { font-size: 30px; font-weight: 700; }
+      #cartel-boot-fallback .body { font-size: 16px; line-height: 1.5; color: var(--text-quiet); }
       #cartel-boot-fallback button {
-        font: inherit;
-        font-weight: 600;
-        padding: 12px 28px;
-        border-radius: 999px;
-        border: none;
-        background-color: #C2410C;
-        color: #FFFFFF;
-        min-height: 44px;
+        font: inherit; min-height: 44px; padding: 0; border: none; background: none;
+        display: flex; align-items: center; cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform 150ms cubic-bezier(.22,.31,0,1);
+      }
+      #cartel-boot-fallback button span {
+        display: flex; align-items: center; min-height: 36px; padding: 0 16px;
+        border-radius: 999px; font-size: 15px; font-weight: 600;
+        background-color: var(--accent); color: var(--accent-contrast);
+        transition: background-color 150ms cubic-bezier(.69,0,0,1);
+      }
+      #cartel-boot-fallback button:active { transform: scale(0.97); transition-duration: 0s; }
+      #cartel-boot-fallback button:active span {
+        background-color: var(--accent-pressed);
+        transition: background-color 300ms cubic-bezier(.22,.31,0,1);
+      }
+      #cartel-boot-fallback button:focus-visible { outline: none; }
+      #cartel-boot-fallback button:focus-visible span { outline: 2px solid var(--accent); outline-offset: 2px; }
+      @media (prefers-reduced-motion: reduce) {
+        #cartel-boot-fallback button, #cartel-boot-fallback button:active { transform: none; transition: none; }
+        #cartel-boot-fallback button span, #cartel-boot-fallback button:active span { transition: none; }
       }
     </style>
   </head>
@@ -128,11 +141,11 @@
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
     <div id="cartel-boot-fallback" role="alert">
-      <p style="margin: 0; font-size: 17px; font-weight: 600;">Cartel didn’t load</p>
-      <p style="margin: 0; font-size: 14px; opacity: 0.8;">
+      <p class="title">Cartel didn’t load</p>
+      <p class="body">
         This can happen on a weak connection. Check your signal and try again.
       </p>
-      <button type="button" onclick="window.location.reload()">Reload</button>
+      <button type="button" ontouchstart="" onclick="window.location.reload()"><span>Reload</span></button>
     </div>
     <script>
       (function () {

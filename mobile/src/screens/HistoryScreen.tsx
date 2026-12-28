@@ -216,7 +216,7 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
     setConfirmingClearAll(false);
     setCopying(true);
     setCopyName(
-      `${findStore(session.locationId)?.name ?? 'a store'} — ${formatCompletedAt(session.completedAt)}`,
+      `${findStore(session.locationId)?.name ?? 'a store'} · ${formatCompletedAt(session.completedAt)}`,
     );
     setCopyShared(false);
   }
@@ -428,7 +428,7 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
 
       {confirmingClearAll ? (
         <Confirm
-          message="This permanently deletes every shop in your history — not just what's shown here. This can’t be undone."
+          message="This permanently deletes every shop in your history, not just what's shown here. This can’t be undone."
           confirmLabel="Clear all history"
           onConfirm={clearAllNow}
           onCancel={cancelClearAll}

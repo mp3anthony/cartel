@@ -15,6 +15,7 @@ import {
   type ShopInput,
 } from '../lib/shopFrequency';
 import { MAX_NAMED_STORES, OTHER_KEY } from '../lib/storeColors';
+import { cardCorners } from '../theme/corners';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
 
@@ -389,7 +390,7 @@ function createStyles(tokens: Tokens) {
       flex: 1,
       flexBasis: 0,
       backgroundColor: tokens.color.surface,
-      borderRadius: tokens.radius.lg,
+      ...cardCorners(tokens.radius.lg),
       // Kept (transparent) so the tile's size is unchanged from when it had an open border.
       borderWidth: 2,
       borderColor: 'transparent',

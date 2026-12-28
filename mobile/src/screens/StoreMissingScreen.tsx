@@ -78,7 +78,7 @@ export function StoreMissingScreen({ navigation, client }: Props) {
   if (submitted) {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <Banner message="Thanks — we'll take a look and add it." />
+        <Banner message="Thanks, we'll take a look and add it." />
         <PrimaryButton label="Done" onPress={() => navigation.goBack()} />
       </Screen>
     );

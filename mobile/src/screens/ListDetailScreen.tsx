@@ -644,7 +644,7 @@ export function ListDetailScreen({
       <Screen edges={NAVIGATOR_EDGES}>
         <EmptyState
           heading="This list isn’t here"
-          body="It may have been removed, or it may belong to someone else — lists are private until they are shared with a household."
+          body="It may have been removed, or it may belong to someone else. Lists are private until they are shared with a household."
           actionLabel="Back to your lists"
           onAction={() => backToLists(navigation, listId)}
         />

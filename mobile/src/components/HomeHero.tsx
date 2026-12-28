@@ -7,6 +7,7 @@ import { ScopeIcon } from './ScopeIcon';
 import { StoreBadge } from './StoreBadge';
 import type { Household } from '../lib/household';
 import type { ListRow } from '../lib/lists';
+import { cardCorners } from '../theme/corners';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
 
@@ -150,7 +151,7 @@ function StartAShop({ onNewList, nearby }: { onNewList: () => void; nearby: Near
 function createStyles(tokens: Tokens) {
   const card = {
     backgroundColor: tokens.color.surface,
-    borderRadius: tokens.radius.lg,
+    ...cardCorners(tokens.radius.lg),
     padding: tokens.space.lg,
     ...tokens.elevation.card,
   } as const;

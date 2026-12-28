@@ -15,6 +15,7 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import type { PageScroll } from '../hooks/usePageScroll';
 import { useBottomNavReserved } from '../navigation/bottomNavReserve';
+import { cardCorners } from '../theme/corners';
 import { useTheme } from '../theme/ThemeProvider';
 import {
   pressFill,
@@ -1801,16 +1802,27 @@ export function Select<T extends string>({
           onPress={() => setOpen(false)}
         >
           <View style={styles.selectPopover} onStartShouldSetResponder={() => true}>
+            {/* Not `Row`: these need their own corners, and `Row` is shared. */}
             {options.map((option) => (
-              <Row
+              <Pressable
                 key={option.value}
-                label={option.label}
-                trailing={option.value === value ? <Text style={styles.iconGlyph}>✓</Text> : null}
+                accessibilityRole="button"
+                accessibilityLabel={option.label}
                 onPress={() => {
                   setOpen(false);
                   onChange(option.value);
                 }}
-              />
+                style={({ pressed }) => [
+                  styles.row,
+                  styles.selectOption,
+                  pressed && styles.rowPressed,
+                ]}
+              >
+                <Text numberOfLines={1} style={styles.rowLabel}>
+                  {option.label}
+                </Text>
+                {option.value === value ? <Text style={styles.iconGlyph}>✓</Text> : null}
+              </Pressable>
             ))}
           </View>
         </Pressable>
@@ -1872,7 +1884,7 @@ function createStyles(tokens: Tokens) {
     },
     card: {
       backgroundColor: tokens.color.surface,
-      borderRadius: tokens.radius.lg,
+      ...cardCorners(tokens.radius.lg),
       padding: tokens.space.lg,
       gap: tokens.space.sm,
       ...tokens.elevation.card,
@@ -2393,7 +2405,7 @@ function createStyles(tokens: Tokens) {
       alignItems: 'flex-start',
       gap: tokens.space.sm,
       backgroundColor: tokens.color.surface,
-      borderRadius: tokens.radius.lg,
+      ...cardCorners(tokens.radius.lg),
       borderWidth: 2,
       borderColor: tokens.color.positive,
       padding: tokens.space.lg,
@@ -2479,10 +2491,14 @@ function createStyles(tokens: Tokens) {
       width: '100%',
       maxWidth: 400,
       backgroundColor: tokens.color.surface,
-      borderRadius: tokens.radius.lg,
+      ...cardCorners(tokens.radius.lg),
       padding: tokens.space.sm,
       gap: tokens.space.xs,
       ...tokens.elevation.card,
+    },
+    // A box inside a box: the popover's radius less its padding.
+    selectOption: {
+      ...cardCorners(tokens.radius.lg - tokens.space.sm),
     },
   });
 }

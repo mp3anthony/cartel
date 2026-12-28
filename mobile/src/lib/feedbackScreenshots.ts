@@ -38,7 +38,7 @@ export function validateScreenshot(image: PickedScreenshot): Outcome<void> {
     return { ok: false, message: 'Please attach a JPEG, PNG, or WebP image.' };
   }
   if (image.fileSizeBytes !== undefined && image.fileSizeBytes > MAX_FILE_SIZE_BYTES) {
-    return { ok: false, message: 'That image is too large — please attach one under 8 MB.' };
+    return { ok: false, message: 'That image is too large. Please attach one under 8 MB.' };
   }
   return { ok: true, value: undefined };
 }
@@ -87,6 +87,6 @@ export async function uploadFeedbackScreenshot(
     const { data } = client.storage.from(FEEDBACK_SCREENSHOTS_BUCKET).getPublicUrl(path);
     return { ok: true, value: data.publicUrl };
   } catch {
-    return { ok: false, message: 'Could not upload that screenshot — check your connection and try again.' };
+    return { ok: false, message: 'Could not upload that screenshot. Check your connection and try again.' };
   }
 }
