@@ -14,6 +14,7 @@ import {
   CONFIRM_SHARE_LIST_LABEL,
   LIST_PANELS,
   PERSONAL_SEGMENT_LABEL,
+  REMOVE_LIST_BUTTON_TEXT,
   SHARED_IS_ONE_WAY_NOTE,
   START_SHOPPING_LABEL,
   STORE_OPTIONS_LABEL,
@@ -59,6 +60,7 @@ expect('shared segment label, no name', sharedSegmentLabel(null), 'Shared with y
 expect('personal segment label', PERSONAL_SEGMENT_LABEL, 'Personal');
 expect('start shopping label', START_SHOPPING_LABEL, 'Start shopping');
 expect('confirm remove label', CONFIRM_REMOVE_LIST_LABEL, 'Confirm remove list');
+expect('remove button text', REMOVE_LIST_BUTTON_TEXT, 'Remove list');
 expect('confirm share label', CONFIRM_SHARE_LIST_LABEL, 'Confirm share with household');
 expect('store options label', STORE_OPTIONS_LABEL, 'Store options');
 expect('close store options label', CLOSE_STORE_OPTIONS_LABEL, 'Close store options');

@@ -11,13 +11,12 @@ import {
   Chip,
   Confirm,
   ConfirmActions,
-  CheckTarget,
+  CheckRow,
   DisclosureRow,
   EmptyState,
   ErrorNote,
   Field,
   NAVIGATOR_EDGES,
-  Row,
   Screen,
   SecondaryButton,
 } from '../components/ui';
@@ -527,16 +526,11 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
                 returnKeyType="done"
               />
               {household ? (
-                <Row
+                <CheckRow
                   label={`Share with ${household.name}`}
-                  leading={
-                    <CheckTarget
-                      checked={copyShared}
-                      onToggle={() => setCopyShared(!copyShared)}
-                      accessibilityLabel={`Share with ${household.name}`}
-                      disabled={busy}
-                    />
-                  }
+                  checked={copyShared}
+                  onToggle={() => setCopyShared(!copyShared)}
+                  disabled={busy}
                 />
               ) : null}
               <ConfirmActions

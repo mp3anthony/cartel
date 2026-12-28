@@ -5,7 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
   Body,
-  CheckTarget,
+  CheckRow,
   Confirm,
   ConfirmActions,
   DisclosureRow,
@@ -16,7 +16,6 @@ import {
   ListSummaryRow,
   NAVIGATOR_EDGES,
   PrimaryButton,
-  Row,
   Screen,
   SecondaryButton,
 } from '../components/ui';
@@ -26,7 +25,7 @@ import type { ListsView } from '../hooks/useLists';
 import type { Household } from '../lib/household';
 import { duplicateListName } from '../lib/duplicateName';
 import { LIST_NAME_MAX_LENGTH } from '../lib/listName';
-import { CONFIRM_REMOVE_LIST_LABEL } from '../lib/listScreenActions';
+import { CONFIRM_REMOVE_LIST_LABEL, REMOVE_LIST_BUTTON_TEXT } from '../lib/listScreenActions';
 import {
   SECTION_TITLES,
   groupListsByScope,
@@ -337,16 +336,11 @@ export function ListsScreen({
               returnKeyType="done"
             />
             {household ? (
-              <Row
+              <CheckRow
                 label={`Share with ${household.name}`}
-                leading={
-                  <CheckTarget
-                    checked={copyShared}
-                    onToggle={() => setCopyShared(!copyShared)}
-                    accessibilityLabel={`Share with ${household.name}`}
-                    disabled={busy}
-                  />
-                }
+                checked={copyShared}
+                onToggle={() => setCopyShared(!copyShared)}
+                disabled={busy}
               />
             ) : null}
             {error ? <ErrorNote message={error} /> : null}
@@ -364,6 +358,7 @@ export function ListsScreen({
             <Confirm
               message="Removing this list takes it off your Lists screen for good, along with everything on it. This can’t be undone."
               confirmLabel={CONFIRM_REMOVE_LIST_LABEL}
+              confirmText={REMOVE_LIST_BUTTON_TEXT}
               onConfirm={() => void confirmRemove(list)}
               onCancel={cancelRowPanel}
               busy={busy}
@@ -478,16 +473,11 @@ export function ListsScreen({
             // people can see the list. That is a thing you opt into, and saying so in
             // the household's own name is shorter than explaining what "Household"
             // would have meant.
-            <Row
+            <CheckRow
               label={`Share with ${household.name}`}
-              leading={
-                <CheckTarget
-                  checked={shared}
-                  onToggle={() => setShared(!shared)}
-                  accessibilityLabel={`Share with ${household.name}`}
-                  disabled={busy}
-                />
-              }
+              checked={shared}
+              onToggle={() => setShared(!shared)}
+              disabled={busy}
             />
           ) : null}
           <ConfirmActions

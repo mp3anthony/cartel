@@ -647,6 +647,52 @@ export function CheckTarget({
 }
 
 /**
+ * A `CheckTarget` with its words, both of which toggle (#287). The words are a sibling `Text`
+ * with no role or tab stop, so assistive tech and the keyboard still meet one checkbox. A 44pt
+ * `lineHeight` and no `gap` leave no dead strip between circle and words. On web the
+ * `onMouseDown` preventDefault keeps focus on a neighbouring field, as `keepFocus` does
+ * (see `PrimaryButton`). Composed beside `Row` rather than widening it.
+ */
+export function CheckRow({
+  label,
+  checked,
+  onToggle,
+  disabled = false,
+}: {
+  label: string;
+  checked: boolean;
+  onToggle: () => void;
+  disabled?: boolean;
+}) {
+  const tokens = useTheme();
+  const styles = useMemo(() => createStyles(tokens), [tokens]);
+
+  return (
+    <View
+      style={[styles.row, styles.checkRow]}
+      {...(Platform.OS === 'web'
+        ? { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() }
+        : null)}
+    >
+      <CheckTarget
+        checked={checked}
+        onToggle={onToggle}
+        accessibilityLabel={label}
+        disabled={disabled}
+      />
+      <Text
+        numberOfLines={1}
+        selectable={false}
+        onPress={disabled ? undefined : onToggle}
+        style={styles.checkRowText}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/**
  * A button whose whole face is one text glyph.
  *
  * `accessibilityLabel` is required rather than optional: a glyph carries no name, so
@@ -726,9 +772,8 @@ export function IconButton({
  * circle. Unlike `IconButton`, which has no ring at rest, this one always shows a
  * hairline ring on the surface colour, as the HS site's header controls do. Same 44pt hit
  * box with a 36pt circle inside; press feedback (scale, accent fill) comes only from
- * `motion.ts`, and focus never fills (keyboard focus keeps the ring). `tone="negative"`
- * (permanent actions) takes the negative ring and glyph at rest; pressed looks the same
- * as neutral.
+ * `motion.ts`, and focus never fills (keyboard focus keeps the ring). Never red: a
+ * permanent action is a `DangerButton`, not a circle (#287).
  */
 export function HeaderCircleButton({
   icon,
@@ -737,10 +782,7 @@ export function HeaderCircleButton({
   disabled = false,
   busy = false,
   keepFocus = false,
-  tone = 'neutral',
 }: {
-  /** Neutral by default; negative marks a permanent action. */
-  tone?: 'neutral' | 'negative';
   /** Draws the glyph; receives the colour for the current press state. */
   icon: (color: string) => ReactNode;
   accessibilityLabel: string;
@@ -775,18 +817,11 @@ export function HeaderCircleButton({
         <View
           style={[
             styles.headerCircle,
-            tone === 'negative' && styles.headerCircleNegative,
             pressed && styles.accentFilledSurface,
             pressFill(pressed, reduceMotion),
           ]}
         >
-          {icon(
-            pressed
-              ? tokens.color.accentContrast
-              : tone === 'negative'
-                ? tokens.color.negative
-                : tokens.color.textPrimary,
-          )}
+          {icon(pressed ? tokens.color.accentContrast : tokens.color.textPrimary)}
         </View>
       )}
     </Pressable>
@@ -831,23 +866,21 @@ export function AddCircle({
 /**
  * The tick circle (#245): save, create or confirm, the right-hand half of every confirm
  * pair and the lone accept control on a proposed item location. Same family as the add
- * circle; `busy` swaps the tick for a spinner in the same 36pt circle. `destructive`
- * gives it the negative ring and glyph for a permanent action. Pair with an
- * `accessibilityLabel` that names the action, since the circle carries no text.
+ * circle; `busy` swaps the tick for a spinner in the same 36pt circle. Not for a permanent
+ * action (see `ConfirmActions`). Pair with an `accessibilityLabel` that names the action,
+ * since the circle carries no text.
  */
 export function TickCircle({
   accessibilityLabel,
   onPress,
   busy = false,
   disabled = false,
-  destructive = false,
   keepFocus = false,
 }: {
   accessibilityLabel: string;
   onPress: () => void;
   busy?: boolean;
   disabled?: boolean;
-  destructive?: boolean;
   /** See `PrimaryButton`: for a button beside a keep-typing composer field. */
   keepFocus?: boolean;
 }) {
@@ -860,7 +893,6 @@ export function TickCircle({
       onPress={onPress}
       disabled={busy || disabled}
       busy={busy}
-      tone={destructive ? 'negative' : 'neutral'}
       keepFocus={keepFocus}
     />
   );
@@ -1392,13 +1424,16 @@ export function EmptyState({
  * does not appear is worse than none, because the code reads as if it asked.
  *
  * The sentence, then `ConfirmActions`: a right-aligned X (cancel) and tick (confirm) pair
- * (#245). `confirmLabel` is the tick's accessible name ("Confirm remove list"), since the circle
- * carries no text; it differs from the label of the circle that opened the panel ("Remove list"), so
- * VoiceOver never hears the same name twice. `destructive` tints the tick for a permanent action.
+ * (#245), or, when `destructive` (a permanent action, #287), a Cancel pill and a red button
+ * that names the action. `confirmLabel` is the confirm control's accessible name ("Confirm
+ * remove list"); it differs from the label of the circle that opened the panel ("Remove
+ * list"), so VoiceOver never hears the same name twice. `confirmText` is the red button's
+ * visible words, when they differ from `confirmLabel`.
  */
 export function Confirm({
   message,
   confirmLabel,
+  confirmText,
   onConfirm,
   onCancel,
   busy = false,
@@ -1406,6 +1441,7 @@ export function Confirm({
 }: {
   message: string;
   confirmLabel: string;
+  confirmText?: string;
   onConfirm: () => void;
   onCancel: () => void;
   busy?: boolean;
@@ -1417,6 +1453,7 @@ export function Confirm({
         <Body>{message}</Body>
         <ConfirmActions
           confirmLabel={confirmLabel}
+          confirmText={confirmText}
           onConfirm={onConfirm}
           onCancel={onCancel}
           busy={busy}
@@ -1428,11 +1465,66 @@ export function Confirm({
 }
 
 /**
- * The X and tick circle pair that closes every confirm panel and form dialog (#245): X
- * (cancel) on the left, tick (confirm) on the right, right-aligned, each a 44pt target
- * around a 36pt circle with a full accessible name. "Cancel" is fixed copy: the one word a
- * reader never has to read twice. `destructive` gives the tick the negative ring and glyph;
- * the X stays neutral. `extraAction` is a third choice an icon cannot carry (Finish
+ * The red button that confirms a permanent action (#287), only drawn by `ConfirmActions`.
+ * The outer Pressable is the 44pt hit box; the pill inside is drawn 36pt. `busy` hides the
+ * words but keeps their room, with a spinner over them, so the button keeps its width.
+ * Pressed only scales: no colour or opacity change.
+ */
+function DangerButton({
+  label,
+  accessibilityLabel,
+  onPress,
+  busy = false,
+  disabled = false,
+}: {
+  label: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  busy?: boolean;
+  disabled?: boolean;
+}) {
+  const tokens = useTheme();
+  const styles = useMemo(() => createStyles(tokens), [tokens]);
+  const inactive = busy || disabled;
+  const reduceMotion = useReduceMotion();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: inactive, busy }}
+      aria-busy={busy}
+      disabled={inactive}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.buttonTarget,
+        styles.dangerTarget,
+        pressScale(pressed, reduceMotion),
+        inactive && styles.buttonInactive,
+      ]}
+    >
+      <View style={styles.dangerButton}>
+        <Text style={[styles.dangerButtonLabel, busy && styles.dangerButtonLabelHidden]}>
+          {label}
+        </Text>
+        {busy ? (
+          <View style={styles.dangerButtonSpinner}>
+            <ActivityIndicator size="small" color={tokens.color.accentContrast} />
+          </View>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * The X and tick circle pair that closes every confirm panel that is not permanent, and every
+ * form dialog (#245): X (cancel) on the left, tick (confirm) on the right, right-aligned,
+ * each a 44pt target around a 36pt circle with a full accessible name. "Cancel" is fixed copy: the one word a
+ * reader never has to read twice. `destructive` (a permanent action, #287) replaces the
+ * circles with a "Cancel" pill and a `DangerButton` showing `confirmText` (spoken as
+ * `confirmLabel`), right-aligned and wrapping; `keepFocus` and `extraAction` do not apply
+ * to it. `extraAction` is a third choice an icon cannot carry (Finish
  * shopping's "Continue at another store", shown as "Another store" with the full accessible
  * name): a neutral pill on the same right-aligned row, before the pair; if the label ever
  * cannot fit it wraps rather than pushing the pair down. No `alignSelf` or
@@ -1441,6 +1533,7 @@ export function Confirm({
  */
 export function ConfirmActions({
   confirmLabel,
+  confirmText = confirmLabel,
   onConfirm,
   onCancel,
   busy = false,
@@ -1450,6 +1543,8 @@ export function ConfirmActions({
   extraAction,
 }: {
   confirmLabel: string;
+  /** Visible words of the red button when `destructive`; defaults to `confirmLabel`. */
+  confirmText?: string;
   onConfirm: () => void;
   onCancel: () => void;
   busy?: boolean;
@@ -1465,6 +1560,21 @@ export function ConfirmActions({
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
+
+  if (destructive) {
+    return (
+      <View style={styles.confirmActionsDanger}>
+        <SecondaryButton label="Cancel" onPress={onCancel} disabled={busy} />
+        <DangerButton
+          label={confirmText}
+          accessibilityLabel={confirmLabel}
+          onPress={onConfirm}
+          busy={busy}
+          disabled={confirmDisabled}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={extraAction ? styles.confirmActionsRow : null}>
@@ -1491,7 +1601,6 @@ export function ConfirmActions({
           onPress={onConfirm}
           busy={busy}
           disabled={confirmDisabled}
-          destructive={destructive}
           keepFocus={keepFocus}
         />
       </View>
@@ -1928,6 +2037,18 @@ function createStyles(tokens: Tokens) {
     rowPressed: {
       backgroundColor: tokens.color.surfaceSunken,
     },
+    // CheckRow: no gap, so the words start where the circle's 44pt box ends.
+    checkRow: {
+      gap: 0,
+    },
+    checkRowText: {
+      flex: 1,
+      minWidth: 0,
+      lineHeight: tokens.minTouchTarget,
+      paddingLeft: tokens.space.md,
+      fontSize: tokens.fontSize.body,
+      color: tokens.color.textPrimary,
+    },
     rowLabel: {
       flex: 1,
       fontSize: tokens.fontSize.body,
@@ -1993,11 +2114,6 @@ function createStyles(tokens: Tokens) {
       backgroundColor: tokens.color.surface,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    // Destructive tone (#245): the ring takes the negative colour at rest. Listed before the
-    // pressed styles so a press still gets the accent ring.
-    headerCircleNegative: {
-      borderColor: tokens.color.negative,
     },
     checkCircle: {
       width: tokens.space.lg,
@@ -2202,6 +2318,44 @@ function createStyles(tokens: Tokens) {
     emptyState: {
       paddingVertical: tokens.space.xl,
       gap: tokens.space.md,
+    },
+    // ConfirmActions when `destructive` (#287): Cancel pill and red button, wrapping.
+    confirmActionsDanger: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      gap: tokens.space.sm,
+    },
+    dangerTarget: {
+      maxWidth: '100%',
+      flexShrink: 1,
+    },
+    dangerButton: {
+      backgroundColor: tokens.color.negative,
+      borderRadius: tokens.radius.pill,
+      minHeight: tokens.control.pillHeight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: tokens.control.pillPaddingX,
+    },
+    dangerButtonLabel: {
+      color: tokens.color.accentContrast,
+      fontSize: tokens.fontSize.control,
+      textAlign: 'center',
+      fontWeight: '600',
+    },
+    dangerButtonLabelHidden: {
+      opacity: 0,
+    },
+    dangerButtonSpinner: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     // ConfirmActions (#245): with an extra pill, pill and X/tick pair share one right-aligned
     // row (the short label fits on one line); if it ever cannot, the pill shrinks and wraps
