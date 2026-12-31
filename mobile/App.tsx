@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
-import { ActivityIndicator, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import {
   NavigationContainer,
@@ -15,6 +15,7 @@ import { BackCircle, isDrillDown } from './src/components/BackCircle';
 import { AppErrorBoundary } from './src/components/ErrorBoundary';
 import { HeaderLogo } from './src/components/HeaderLogo';
 import { BottomNav } from './src/components/BottomNav';
+import { Spinner } from './src/components/Spinner';
 import { useAnonymousSession } from './src/hooks/useAnonymousSession';
 import { useHousehold } from './src/hooks/useHousehold';
 import { useLists } from './src/hooks/useLists';
@@ -436,11 +437,9 @@ function headerOptions(tokens: Tokens) {
 }
 
 function Loading() {
-  const tokens = useTheme();
-
   return (
     <Screen>
-      <ActivityIndicator color={tokens.color.accent} size="large" />
+      <Spinner size="large" label="Loading Cartel" />
     </Screen>
   );
 }

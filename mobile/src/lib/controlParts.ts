@@ -1,5 +1,5 @@
 /**
- * Pure rules for the shared Chip and DisclosureRow parts in `components/ui.tsx` (#245
+ * Pure rules for the shared Chip, DisclosureRow and Select parts in `components/ui.tsx` (#245
  * slice 4b). No runtime imports, so `scripts/check-control-parts.mjs` can run it directly.
  */
 
@@ -46,4 +46,18 @@ export function expandableA11y(expanded: boolean | undefined, disabled: boolean)
     accessibilityState: { disabled, expanded },
     'aria-expanded': expanded,
   };
+}
+
+/**
+ * The spoken name of the `Select` button: its label, then the current choice. The button's
+ * own name replaces the text drawn inside it, so the choice has to be in the name.
+ */
+export function selectTriggerLabel(label: string | undefined, valueLabel: string | undefined): string {
+  const name = label ?? 'Choose an option';
+  return valueLabel ? `${name}, ${valueLabel}` : name;
+}
+
+/** The spoken name of a `Select` option; the chosen one says so, as its tick is only drawn. */
+export function selectOptionLabel(label: string, selected: boolean): string {
+  return selected ? `${label}, selected` : label;
 }

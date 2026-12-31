@@ -19,6 +19,7 @@ export function StoreBadge({ chain }: { chain: string | null | undefined }) {
   return (
     <View
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
       style={[

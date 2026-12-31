@@ -27,6 +27,7 @@ export function PinIcon({ color }: { color?: string } = {}) {
       viewBox="0 0 24 24"
       fill="none"
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
       <Path
@@ -60,6 +61,7 @@ export function EditIcon({ color }: { color?: string } = {}) {
       viewBox="0 0 24 24"
       fill="none"
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
       <Path
@@ -86,6 +88,7 @@ export function CheckIcon({ color }: { color?: string } = {}) {
       viewBox="0 0 24 24"
       fill="none"
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
       <Path
@@ -119,6 +122,7 @@ export function DragHandleIcon() {
       viewBox="0 0 24 24"
       fill="none"
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
       {DOTS.map(([cx, cy]) => (

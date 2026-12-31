@@ -20,6 +20,7 @@ function BookIcon({ color }: { color: string }) {
       viewBox="0 0 24 24"
       fill="none"
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
       <Path

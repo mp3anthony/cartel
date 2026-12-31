@@ -269,7 +269,9 @@ export function SettingsScreen({
       {leftBanner ? <Banner key={leftBanner.id} message={leftBanner.message} /> : null}
 
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>HOUSEHOLD</Text>
+        <Text accessibilityRole="header" style={styles.sectionLabel}>
+          HOUSEHOLD
+        </Text>
 
         {household.status === 'member' ? (
           <>
@@ -293,7 +295,9 @@ export function SettingsScreen({
 
             {invite ? (
               <Card>
-                <Text style={styles.sectionLabel}>INVITE CODE</Text>
+                <Text accessibilityRole="header" style={styles.sectionLabel}>
+                  INVITE CODE
+                </Text>
                 <Text
                   accessibilityLabel={`Invite code ${invite.code.split('').join(' ')}`}
                   style={styles.code}
@@ -452,6 +456,7 @@ function BugIcon({ color, size = 18 }: { color: string; size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
       <Path d="M9 4 L7 2 M15 4 L17 2" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
@@ -478,6 +483,7 @@ function RefreshIcon({ color, size = 18 }: { color: string; size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
       <Path

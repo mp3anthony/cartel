@@ -38,6 +38,7 @@ Binding build and design-process rules. Vocabulary lives in `docs/context/`; thi
 - **Load-failure page** (#287): the colours, sizes and motion in `mobile/public/index.html` are copied by hand from `tokens.ts` and `motion.ts`; change them together.
 - **Pop-up fade** (#287): every `Modal` uses `usePopupFade` (`theme/motion.ts`) and `animationType={reduceMotion ? 'none' : 'fade'}`.
 - **Focus ring and tab stops** (#287): use the helpers in `theme/focusRing.tsx`, never a hand-written outline. A scroller holding controls needs `RING_SPACE`, and a pop-up's ScrollView also takes `noScrollerFocus`.
+- **Spinners** (#287): use `Spinner` (`components/Spinner.tsx`), never `ActivityIndicator`.
 - **Banners render in-flow** (react-native-web has no `Alert`); confirmations that must not be missed do not auto-dismiss; dismiss labels name their target.
 - **Shopping Mode check-off** overlays a map of requested states and lets the Realtime echo reconcile; the reconcile effect reads pending state through a ref.
 - **Screens reached with and without a list to attach to** use one `handleSelect`; do not add a second selection mechanism.

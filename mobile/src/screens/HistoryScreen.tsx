@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { CloseIcon } from '../components/HeaderIcons';
 import { ChevronRightIcon } from '../components/ScopeIcon';
 import { GraphPopup } from '../components/GraphPopup';
+import { Spinner } from '../components/Spinner';
 import { StoreBadge } from '../components/StoreBadge';
 import {
   Chip,
@@ -365,7 +366,7 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
   if (view.status === 'loading' || locationsView.status === 'loading') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ActivityIndicator color={tokens.color.accent} size="large" />
+        <Spinner size="large" label="Loading shop history" />
       </Screen>
     );
   }

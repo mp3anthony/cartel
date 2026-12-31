@@ -51,6 +51,7 @@ export function HouseGlyph({ color, size = GLYPH_SIZE }: { color: string; size?:
       viewBox="0 0 24 24"
       fill="none"
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
       <Path d="M3 11.5L12 4l9 7.5" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
@@ -68,6 +69,7 @@ export function PersonGlyph({ color, size = GLYPH_SIZE }: { color: string; size?
       viewBox="0 0 24 24"
       fill="none"
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
       <Circle cx={12} cy={8} r={4} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
@@ -92,6 +94,7 @@ export function ChevronIcon({ expanded }: { expanded: boolean }) {
         viewBox="0 0 24 24"
         fill="none"
         accessible={false}
+        aria-hidden
         importantForAccessibility="no-hide-descendants"
       >
         <Path
@@ -121,6 +124,7 @@ export function ChevronRightIcon() {
       viewBox="0 0 24 24"
       fill="none"
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
       <Path

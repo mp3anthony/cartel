@@ -60,6 +60,7 @@ export function ShopFrequencyBars({
 
   const hidden = {
     accessible: false,
+    'aria-hidden': true,
     importantForAccessibility: 'no-hide-descendants' as const,
     accessibilityElementsHidden: true,
   };
@@ -122,6 +123,7 @@ export function ShopFrequencyBars({
         const hiddenInner = (
           <View
             accessible={false}
+            aria-hidden
             importantForAccessibility="no-hide-descendants"
             accessibilityElementsHidden
             style={styles.columnInner}
@@ -153,6 +155,7 @@ export function ShopFrequencyBars({
           <View
             key={bucket.start.getTime()}
             accessible
+            accessibilityRole="image"
             accessibilityLabel={describe(bucket)}
             style={[styles.column, onColumnPress ? styles.columnTouching : null]}
           >

@@ -17,6 +17,7 @@ function HeaderGlyph({ color, d }: { color: string; d: string }) {
       viewBox="0 0 24 24"
       fill="none"
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
       <Path
@@ -44,6 +45,7 @@ export function SettingsIcon({ color }: { color: string }) {
       viewBox="0 0 24 24"
       fill="none"
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
       <Circle

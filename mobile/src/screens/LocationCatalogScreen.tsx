@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { ItemLocationPicker } from '../components/ItemLocationPicker';
+import { Spinner } from '../components/Spinner';
 import {
   CompactItemRow,
   DisclosureRow,
@@ -318,7 +319,7 @@ export function LocationCatalogScreen({ client, navigation, route }: Props) {
   if (locationItems.status === 'loading' || itemVotes.status === 'loading') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ActivityIndicator color={tokens.color.accent} size="large" />
+        <Spinner size="large" label="Loading item catalog" />
       </Screen>
     );
   }

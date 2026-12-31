@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode, type Ref } from 'react';
 import {
-  ActivityIndicator,
   Modal,
   Platform,
   Pressable,
@@ -26,11 +25,12 @@ import {
   useReduceMotion,
 } from '../theme/motion';
 import { scrimColor, type Tokens } from '../theme/tokens';
-import { chipTone, expandableA11y } from '../lib/controlParts';
+import { chipTone, expandableA11y, selectOptionLabel, selectTriggerLabel } from '../lib/controlParts';
 import { acceptLocationLabel } from '../lib/itemLocationPicker';
 import { CloseIcon, PlusIcon, TickIcon } from './HeaderIcons';
 import { EditIcon, PinIcon } from './RowIcons';
 import { ChevronIcon } from './ScopeIcon';
+import { Spinner } from './Spinner';
 
 /**
  * The shared surface every screen sits on. Centralising it is what keeps the ground
@@ -128,7 +128,11 @@ export const NAVIGATOR_EDGES: readonly Edge[] = ['bottom', 'left', 'right'];
 export function Heading({ children }: { children: ReactNode }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
-  return <Text style={styles.heading}>{children}</Text>;
+  return (
+    <Text accessibilityRole="header" style={styles.heading}>
+      {children}
+    </Text>
+  );
 }
 
 export function Body({ children }: { children: ReactNode }) {
@@ -200,7 +204,7 @@ export function PrimaryButton({
     <Pressable
       {...ringInner}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? (busy ? label : undefined)}
       accessibilityState={{ disabled: inactive, busy }}
       disabled={inactive}
       onPress={onPress}
@@ -224,7 +228,7 @@ export function PrimaryButton({
           ]}
         >
           {busy ? (
-            <ActivityIndicator size="small" color={tokens.color.accentContrast} />
+            <Spinner label={null} size="small" color={tokens.color.accentContrast} />
           ) : (
             <Text style={styles.primaryButtonLabel}>{label}</Text>
           )}
@@ -424,13 +428,20 @@ export function Field({
       {label ? (
         <Text style={styles.fieldLabel}>
           {label}
-          {required ? <Text style={styles.requiredMark}> *</Text> : null}
+          {required ? (
+            <Text aria-hidden style={styles.requiredMark}>
+              {' '}
+              *
+            </Text>
+          ) : null}
         </Text>
       ) : null}
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={tokens.color.textSecondary}
         style={[styles.input, style]}
+        // Not in React Native's types; react-native-web passes it to the DOM.
+        {...(required ? ({ 'aria-required': true } as object) : null)}
         {...inputProps}
       />
     </View>
@@ -866,7 +877,7 @@ export function AddCircle({
   return (
     <HeaderCircleButton
       icon={(color) =>
-        busy ? <ActivityIndicator color={color} size="small" /> : <PlusIcon color={color} />
+        busy ? <Spinner label={null} color={color} size="small" /> : <PlusIcon color={color} />
       }
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
@@ -901,7 +912,7 @@ export function TickCircle({
   return (
     <HeaderCircleButton
       icon={(color) =>
-        busy ? <ActivityIndicator color={color} size="small" /> : <TickIcon color={color} />
+        busy ? <Spinner label={null} color={color} size="small" /> : <TickIcon color={color} />
       }
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
@@ -1526,7 +1537,7 @@ function DangerButton({
         </Text>
         {busy ? (
           <View style={styles.dangerButtonSpinner}>
-            <ActivityIndicator size="small" color={tokens.color.accentContrast} />
+            <Spinner label={null} size="small" color={tokens.color.accentContrast} />
           </View>
         ) : null}
       </View>
@@ -1787,7 +1798,7 @@ export function Select<T extends string>({
       {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={label ?? 'Choose an option'}
+        accessibilityLabel={selectTriggerLabel(label, selected?.label)}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
           styles.input,
@@ -1812,7 +1823,7 @@ export function Select<T extends string>({
               <Pressable
                 key={option.value}
                 accessibilityRole="button"
-                accessibilityLabel={option.label}
+                accessibilityLabel={selectOptionLabel(option.label, option.value === value)}
                 onPress={() => {
                   setOpen(false);
                   onChange(option.value);
