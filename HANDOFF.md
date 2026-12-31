@@ -1,7 +1,8 @@
 # HANDOFF
 > Current state and carry-over only. Rewritten at every wrap-up.
 ## State (2026-12-31)
-- #287 ("Design clean-up"): slices 1 to 7 of 8 done (PRs #291, #293, #295, #299, #301, #303, #305). Slice 8 (charts that do not rely on colour alone) is not planned; show Ant mock-ups first.
+- #287 ("Design clean-up"): slices 1 to 7 of 8 done (PRs #291, #293, #295, #299, #301, #303, #305). Slice 8 (charts: ring gaps and tap to highlight) is planned, reviewed and has Ant's go ("Slice 8 plan" in #287, answers included); not built.
+- After slice 8 is built: delete the private mock-ups page "Cartel chart mock-ups (#287 slice 8)" from Ant's library (Ant asked).
 - `main` is 0.0.85. Production holds real user data.
 - 8 local branches with unpushed commits are kept (names in #272).
 ## Carry-over
@@ -18,4 +19,4 @@
 - The private Design Reference page (the published copy of the old HTML page) still exists and is no longer updated. The old reference images are still stored in it. Removing either needs Ant's go.
 - Seen while planning slice 3, not in any issue: the Stores screen's "Find stores near me" rows can cut off the distance; duplicating a list named with a date suggests a wrong copy number in place of the year (`mobile/src/lib/duplicateName.ts`). The `Select` pop-up has no spoken title.
 - Not in slice 6: a failed load can leave a store name missing (list detail, Lists, Shopping Mode) or a location pin missing (list detail) with no error; the household start-up error screen in `App.tsx` has no "Try again" waiting state; the session start-up error screen still shows the browser's error text; on the Home lists-error page a dismissed confirmation banner reappears after "Try again"; diagnostics log the friendly lost-connection sentence, not the browser's error.
-Next: `cartel, #287, slice 8 charts plan`, first command `gh issue view 287`.
+Next: `cartel, #287, slice 8 charts build`, first command `gh issue view 287`.
