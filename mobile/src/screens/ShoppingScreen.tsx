@@ -1064,7 +1064,11 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
         busy={nameBusy}
         error={
           error?.at === 'listName' ? (
-            <RetryNote message={error.message} onRetry={nameEditor.submit} />
+            // No button on an empty draft: submitting it does nothing.
+            <RetryNote
+              message={error.message}
+              onRetry={nameEditor.draft.trim() ? nameEditor.submit : undefined}
+            />
           ) : null
         }
       />

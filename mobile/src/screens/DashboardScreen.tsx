@@ -142,8 +142,14 @@ export function DashboardScreen({
 
   // Cleared only by a success, so the note stays up while "Try again" is waiting.
   const [statsFailed, setStatsFailed] = useState(false);
+  // As in `useShopSessions`: an older, slower call must not overwrite a newer one.
+  const statsSeq = useRef(0);
   const refreshStats = useCallback(async () => {
+    const seq = ++statsSeq.current;
     const outcome = await loadShopSessionStats(client);
+    if (seq !== statsSeq.current) {
+      return;
+    }
     if (outcome.ok) {
       setStats(outcome.value);
     }

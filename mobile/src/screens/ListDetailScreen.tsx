@@ -748,7 +748,11 @@ export function ListDetailScreen({
         busy={busy}
         error={
           error?.at === 'listName' ? (
-            <RetryNote message={error.message} onRetry={nameEditor.submit} />
+            // No button on an empty draft: submitting it does nothing.
+            <RetryNote
+              message={error.message}
+              onRetry={nameEditor.draft.trim() ? nameEditor.submit : undefined}
+            />
           ) : null
         }
       />
@@ -1003,7 +1007,9 @@ export function ListDetailScreen({
                 <RetryNote
                   inset
                   message={rowError.message}
-                  onRetry={rowError.retry && renaming ? commitRename : undefined}
+                  onRetry={
+                    rowError.retry && renaming && editingName.trim() ? commitRename : undefined
+                  }
                 />
               ) : undefined
             }
