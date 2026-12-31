@@ -16,6 +16,7 @@ import type { PageScroll } from '../hooks/usePageScroll';
 import { useBottomNavReserved } from '../navigation/bottomNavReserve';
 import { cardCorners } from '../theme/corners';
 import { noTabStopButton, ringInner } from '../theme/focusRing';
+import { lockedField } from '../theme/lockedField';
 import { useTheme } from '../theme/ThemeProvider';
 import {
   pressFill,
@@ -422,6 +423,7 @@ export function Field({
   ({ label: string } | { label?: undefined; accessibilityLabel: string })) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
+  const locked = inputProps.editable === false;
 
   return (
     <View style={styles.field}>
@@ -439,7 +441,7 @@ export function Field({
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={tokens.color.textSecondary}
-        style={[styles.input, style]}
+        style={[styles.input, locked && lockedField(tokens), style]}
         // Not in React Native's types; react-native-web passes it to the DOM.
         {...(required ? ({ 'aria-required': true } as object) : null)}
         {...inputProps}
@@ -618,7 +620,8 @@ export function ListSummaryRow({
  * still finds it (`heading={false}` opts out where the header sits inside a pop-up). The
  * title is one line, an optional `marker` (the catalog's pending-correction dot) follows it,
  * then the count and the chevron. `accessibilityLabel` is the spoken name when the visible
- * text is not enough. Pressed is opacity only, as on every row (#156).
+ * text is not enough. Pressed is a `border` tint behind the text, with no fade, scale or fill
+ * (#156, #287).
  */
 export function DisclosureRow({
   title,
@@ -647,14 +650,20 @@ export function DisclosureRow({
         accessibilityLabel={accessibilityLabel}
         {...expandableA11y(expanded, false)}
         onPress={onPress}
-        style={({ pressed }) => [styles.disclosure, pressed && styles.disclosurePressed]}
+        style={styles.disclosure}
       >
-        <Text numberOfLines={1} style={styles.disclosureTitle}>
-          {title}
-        </Text>
-        {marker}
-        <Text style={styles.disclosureCount}>{count}</Text>
-        <ChevronIcon expanded={expanded} />
+        {({ pressed }) => (
+          <>
+            {/* First, so it paints under the text. */}
+            {pressed ? <View pointerEvents="none" style={styles.disclosureTint} /> : null}
+            <Text numberOfLines={1} style={styles.disclosureTitle}>
+              {title}
+            </Text>
+            {marker}
+            <Text style={styles.disclosureCount}>{count}</Text>
+            <ChevronIcon expanded={expanded} />
+          </>
+        )}
       </Pressable>
     </View>
   );
@@ -1404,7 +1413,7 @@ export function InlineRowEditor({
           onSubmitEditing={onSubmit}
           returnKeyType="done"
           blurOnSubmit={false}
-          style={styles.inlineInput}
+          style={[styles.inlineInput, busy && lockedField(tokens)]}
         />
         <ConfirmActions
           confirmLabel="Save"
@@ -1992,8 +2001,14 @@ function createStyles(tokens: Tokens) {
       gap: tokens.space.sm,
       minHeight: tokens.minTouchTarget,
     },
-    disclosurePressed: {
-      opacity: 0.7,
+    disclosureTint: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      left: -tokens.space.xs,
+      right: -tokens.space.xs,
+      borderRadius: tokens.radius.sm,
+      backgroundColor: tokens.color.border,
     },
     disclosureTitle: {
       flex: 1,
@@ -2224,7 +2239,7 @@ function createStyles(tokens: Tokens) {
       height: tokens.space.lg,
       borderRadius: tokens.radius.pill,
       borderWidth: 2,
-      borderColor: tokens.color.border,
+      borderColor: tokens.color.textSecondary,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { needsOutline } from '../lib/storeColors';
 import { chainColor, chainRingColor } from '../theme/chainColors';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
@@ -8,13 +9,15 @@ import type { Tokens } from '../theme/tokens';
 /**
  * A small chain-colour circle beside a Store's name (#107). Decorative only: the
  * name text next to it carries the meaning, so it is hidden from accessibility.
- * A null or unknown chain falls back to the neutral border colour.
+ * A null or unknown chain falls back to the neutral border colour. A fill too pale for the
+ * theme (`needsOutline`) gets a thin outline (#287).
  */
 export function StoreBadge({ chain }: { chain: string | null | undefined }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
 
   const ring = chainRingColor(chain);
+  const fill = chainColor(chain) ?? tokens.color.border;
 
   return (
     <View
@@ -24,16 +27,13 @@ export function StoreBadge({ chain }: { chain: string | null | undefined }) {
       accessibilityElementsHidden
       style={[
         styles.swatch,
-        { backgroundColor: chainColor(chain) ?? tokens.color.border },
+        { backgroundColor: fill },
         // Four Square and FreshChoice reds are nearly New World's at this size, so
         // they get a coloured ring to tell the three apart.
         ring !== null && [styles.ringed, { borderColor: ring }],
-        // PAK'nSAVE's yellow has near-zero contrast against light-theme
-        // surface/ground — the only swatch that needs an outline to stay
-        // visible against a light background. Don't drop this "for
-        // consistency"; every other brand colour has enough contrast on
-        // its own.
-        chain === 'paknsave' && styles.outlined,
+        // PAK'nSAVE's yellow on light, and the neutral fill, would nearly vanish
+        // without it.
+        needsOutline(fill, tokens.color) && styles.outlined,
       ]}
     />
   );

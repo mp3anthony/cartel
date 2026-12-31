@@ -14,7 +14,7 @@ import {
   type ShopBucket,
   type ShopInput,
 } from '../lib/shopFrequency';
-import { MAX_NAMED_STORES, OTHER_KEY } from '../lib/storeColors';
+import { MAX_NAMED_STORES, needsOutline, OTHER_KEY } from '../lib/storeColors';
 import { cardCorners } from '../theme/corners';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
@@ -247,7 +247,7 @@ export function HomeGraphs({
               onPress={() => select(segment.key)}
               style={({ pressed }) => [styles.storeRow, pressed ? styles.storeRowPressed : null]}
             >
-              <View style={[styles.swatch, { backgroundColor: color }]} />
+              <StoreSwatch color={color} />
               <Text style={styles.storeName}>{segment.label}</Text>
               <Text style={styles.storeCaption}>{`${count} · ${percent}%`}</Text>
             </Pressable>
@@ -331,9 +331,25 @@ function LegendRow({
       onPress={onPress}
       style={({ pressed }) => [styles.legendRow, pressed ? styles.storeRowPressed : null]}
     >
-      <View style={[styles.swatch, { backgroundColor: color }]} />
+      <StoreSwatch color={color} />
       <Text style={styles.legendName}>{name}</Text>
     </Pressable>
+  );
+}
+
+/** A Store's colour square, outlined when the colour is too pale for the theme (#287). */
+function StoreSwatch({ color }: { color: string }) {
+  const tokens = useTheme();
+  const styles = useMemo(() => createStyles(tokens), [tokens]);
+
+  return (
+    <View
+      style={[
+        styles.swatch,
+        { backgroundColor: color },
+        needsOutline(color, tokens.color) && styles.swatchOutlined,
+      ]}
+    />
   );
 }
 
@@ -358,7 +374,7 @@ function GraphTile({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, pressed ? styles.tilePressed : null]}
+      style={({ pressed }) => [styles.tile, pressed ? styles.storeRowPressed : null]}
     >
       <View style={styles.titleRow}>
         <Text style={styles.tileTitle} numberOfLines={2}>
@@ -397,9 +413,6 @@ function createStyles(tokens: Tokens) {
       padding: tokens.space.md,
       gap: tokens.space.sm,
       ...tokens.elevation.card,
-    },
-    tilePressed: {
-      opacity: 0.7,
     },
     titleRow: {
       // Two title lines tall, so a one-line title does not lift its chart above its neighbour's.
@@ -456,6 +469,10 @@ function createStyles(tokens: Tokens) {
       width: 14,
       height: 14,
       borderRadius: tokens.radius.sm,
+    },
+    swatchOutlined: {
+      borderWidth: 1,
+      borderColor: tokens.color.textPrimary,
     },
     storeName: {
       flex: 1,
