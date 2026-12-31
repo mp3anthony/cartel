@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode, type Ref } from 'react';
+import { useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import {
   Modal,
   Platform,
@@ -460,6 +460,53 @@ export function ErrorNote({ message }: { message: string }) {
     <View accessibilityRole="alert" style={styles.errorRow}>
       <Text style={styles.errorMark}>!</Text>
       <Text style={styles.errorText}>{message}</Text>
+    </View>
+  );
+}
+
+/**
+ * An `ErrorNote` with a way out (#287 slice 6): a "Try again" (or `label`) pill under it.
+ * With no `onRetry` there is no button. The pill is disabled while `onRetry` is pending (the
+ * database library retries a failed read itself for several seconds), and a ref stops a
+ * same-tick double tap sending two requests. `inset` lines it up with a Compact row's text,
+ * for the note under a row.
+ */
+export function RetryNote({
+  message,
+  label = 'Try again',
+  onRetry,
+  inset = false,
+}: {
+  message: string;
+  label?: string;
+  onRetry?: () => unknown;
+  inset?: boolean;
+}) {
+  const tokens = useTheme();
+  const styles = useMemo(() => createStyles(tokens), [tokens]);
+  const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
+
+  async function retry() {
+    if (!onRetry || pendingRef.current) {
+      return;
+    }
+    pendingRef.current = true;
+    setPending(true);
+    try {
+      await onRetry();
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <View style={[styles.retryNote, inset && styles.retryNoteInset]}>
+      <ErrorNote message={message} />
+      {onRetry ? (
+        <SecondaryButton label={label} onPress={() => void retry()} disabled={pending} />
+      ) : null}
     </View>
   );
 }
@@ -1643,12 +1690,12 @@ export function ConfirmActions({
  * surface. "Hard to miss" here comes from weight (icon, bold text, border,
  * elevation), not from floating above the content.
  *
- * Positive-only for now (no `kind` prop) — the only caller today is a success
- * confirmation, and adding negative/neutral kinds without a real second caller
- * would be speculative. Color is never the only signal, matching ErrorNote's own
- * rule: the check glyph carries the meaning, `positive` just accents it, and it's
- * never used as a text-bearing fill (tokens.ts has no measured positiveWash to
- * fill with).
+ * Two tones. The default is a success confirmation (check glyph, `positive` accent).
+ * `note` (#287 slice 6) is for something that did not happen but is not an error (a shared
+ * list cannot go back, a quantity already at its ceiling): an "i" and the neutral border.
+ * Color is never the only signal, matching ErrorNote's own rule: the glyph carries the
+ * meaning, the colour just accents it, and neither is a text-bearing fill (tokens.ts has
+ * no measured positiveWash to fill with).
  *
  * Dismiss is local-only and never wired back to caller state: tapping the "x"
  * hides this instance for the rest of its mount but does not touch anything the
@@ -1659,7 +1706,7 @@ export function ConfirmActions({
  * different messages over one mount should give each a distinct `key`, so a
  * dismissal of the old one does not hide the new one.
  */
-export function Banner({ message }: { message: string }) {
+export function Banner({ message, tone = 'success' }: { message: string; tone?: 'success' | 'note' }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
   const [dismissed, setDismissed] = useState(false);
@@ -1669,12 +1716,14 @@ export function Banner({ message }: { message: string }) {
   }
 
   return (
-    <View accessibilityRole="alert" style={styles.banner}>
-      <Text style={styles.bannerGlyph}>✓</Text>
+    <View accessibilityRole="alert" style={[styles.banner, tone === 'note' && styles.bannerNote]}>
+      <Text style={[styles.bannerGlyph, tone === 'note' && styles.bannerGlyphNote]}>
+        {tone === 'note' ? 'i' : '✓'}
+      </Text>
       <Text style={styles.bannerText}>{message}</Text>
       <IconButton
         icon={(color) => <CloseIcon color={color} />}
-        accessibilityLabel="Dismiss confirmation"
+        accessibilityLabel={tone === 'note' ? 'Dismiss note' : 'Dismiss confirmation'}
         onPress={() => setDismissed(true)}
       />
     </View>
@@ -2054,6 +2103,14 @@ function createStyles(tokens: Tokens) {
       paddingHorizontal: tokens.space.md,
       fontSize: tokens.fontSize.body,
       color: tokens.color.textPrimary,
+    },
+    retryNote: {
+      gap: tokens.space.sm,
+    },
+    // `pendingLine`'s left and bottom padding: the Compact row's text edge.
+    retryNoteInset: {
+      paddingLeft: tokens.space.lg + tokens.space.md,
+      paddingBottom: tokens.space.sm,
     },
     errorRow: {
       flexDirection: 'row',
@@ -2444,6 +2501,12 @@ function createStyles(tokens: Tokens) {
       fontSize: tokens.fontSize.title,
       fontWeight: '700',
       lineHeight: tokens.fontSize.title,
+    },
+    bannerNote: {
+      borderColor: tokens.color.border,
+    },
+    bannerGlyphNote: {
+      color: tokens.color.textSecondary,
     },
     bannerText: {
       flex: 1,

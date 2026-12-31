@@ -15,9 +15,9 @@ import {
   HeaderCircleButton,
   ListSummaryRow,
   NAVIGATOR_EDGES,
+  RetryNote,
   PrimaryButton,
   Screen,
-  SecondaryButton,
 } from '../components/ui';
 import { BinIcon, DuplicateIcon } from '../components/HeaderIcons';
 import { Spinner } from '../components/Spinner';
@@ -438,11 +438,7 @@ export function ListsScreen({
         <Spinner size="large" label="Loading lists" />
       ) : null}
 
-      {view.status === 'error' ? <ErrorNote message={view.message} /> : null}
-
-      {view.status === 'error' ? (
-        <SecondaryButton label="Try again" onPress={() => void refresh()} />
-      ) : null}
+      {view.status === 'error' ? <RetryNote message={view.message} onRetry={refresh} /> : null}
 
       {lists.length > 0
         ? (['shared', 'personal'] as const).map((kind) =>

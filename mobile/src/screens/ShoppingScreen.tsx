@@ -20,6 +20,7 @@ import {
   PendingCorrectionLine,
   QuantityControl,
   QuantityEditor,
+  RetryNote,
   RowConfirm,
   Screen,
   SecondaryButton,
@@ -27,6 +28,7 @@ import {
 import { useListItems } from '../hooks/useListItems';
 import { useListNameEditor } from '../hooks/useListNameEditor';
 import { useQuantityStepper } from '../hooks/useQuantityStepper';
+import { isPageError, rowErrorFor, useScreenError } from '../hooks/useScreenError';
 import type { ListsView } from '../hooks/useLists';
 import { useLocations } from '../hooks/useLocations';
 import { useLocationItems } from '../hooks/useLocationItems';
@@ -57,6 +59,7 @@ import {
 import { backToHome } from '../navigation/backToHome';
 import { backToLists } from '../navigation/backToLists';
 import type { RootStackParamList } from '../navigation/types';
+import { useReduceMotion } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
 
@@ -247,8 +250,10 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Shopping'> & {
  * only closes the editor if the ref still names its own row (`finishEditing`), so a
  * slow write for row A can't close, or wipe the draft of, an editor since opened on B.
  * `writingRef` does for these three writes what `addBusyRef` does for adds: `pending`
- * is batched state, so it alone can't stop a same-tick double submit. A new `error`
- * scrolls the list to the top, where `ErrorNote` renders, so it can't stay off-screen.
+ * is batched state, so it alone can't stop a same-tick double submit. A new page error
+ * scrolls the list to the top, where `ErrorNote` renders, so it can't stay off-screen
+ * (no glide under Reduce Motion). A failed quantity change or list rename shows beside its
+ * row or the name editor instead and does not scroll (#287 slice 6, `useScreenError`).
  *
  * Issue #79 (one-line add-item composer, parent #76): the #63 composer is now a single
  * row — a label-less `Field` (placeholder "Add an item", in a `flex: 1` wrapper because
@@ -383,7 +388,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
     });
   }, [view]);
 
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError, clearListNameError, clearIfSame } = useScreenError();
   // Quantity writes (#111): optimistic and never dropped, so not the `pending` Set.
   const { quantityOf, step, inFlightTotal } = useQuantityStepper({
     client,
@@ -395,9 +400,12 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
   // `confirmingRemoveId`.
   const [quantityEditingId, setQuantityEditingId] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const reduceMotion = useReduceMotion();
+  // Only page errors scroll: a row or name-editor note stays where it happened. Keyed on
+  // the error alone, so a later change of motion setting or rows never scrolls again.
   useEffect(() => {
-    if (error) {
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    if (error?.at === 'page') {
+      scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
     }
   }, [error]);
 
@@ -425,7 +433,9 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
   // The note under the composer after an add that bumped an existing item (#111), or null.
   // Kept until the next add or tick; no timer. `id` makes each note a fresh Banner, so a
   // dismissed note does not hide the next one even when the words are the same.
-  const [bumpNote, setBumpNote] = useState<{ id: number; text: string } | null>(null);
+  const [bumpNote, setBumpNote] = useState<{ id: number; text: string; capped: boolean } | null>(
+    null,
+  );
   const [addDraft, setAddDraft] = useState('');
   const [addBusy, setAddBusy] = useState(false);
   const addBusyRef = useRef(false);
@@ -438,10 +448,11 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
   const nameWritingRef = useRef(false);
   const nameEditor = useListNameEditor({
     currentName: list?.name ?? null,
-    write: (name, onSuccess) => void writeListName(name, onSuccess),
+    write: (name, onSuccess, isCurrent) => void writeListName(name, onSuccess, isCurrent),
+    onClose: clearListNameError,
   });
 
-  async function writeListName(name: string, onSuccess: () => void) {
+  async function writeListName(name: string, onSuccess: () => void, isCurrent: () => boolean) {
     if (nameWritingRef.current) {
       return;
     }
@@ -453,7 +464,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
       const outcome = await renameList(client, listId, name);
 
       if (!outcome.ok) {
-        setError(outcome.message);
+        setError(outcome.message, isCurrent() ? 'listName' : 'page');
         return;
       }
 
@@ -894,6 +905,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
         setBumpNote({
           id: Date.now(),
           text: capped ? `${name} is already \u00D7${quantity}` : `${name} is now \u00D7${quantity}`,
+          capped,
         });
       }
 
@@ -904,6 +916,25 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
       addBusyRef.current = false;
     }
   }
+
+  // The quantity note's "Reload": a read only. The note goes only if the read worked and
+  // it is still the same error.
+  async function reloadAfterQuantity() {
+    const shownError = error;
+    const outcome = await refresh({ keepLoaded: true });
+    if (outcome.ok) {
+      clearIfSame(shownError);
+    }
+  }
+
+  // "Try again" after a failed load: one tap reloads everything here that is in error.
+  const retryLoads = () =>
+    Promise.all([
+      lists.status === 'error' ? onListsChanged() : null,
+      view.status === 'error' ? refresh() : null,
+      locationItems.status === 'error' ? refreshLocationItems() : null,
+      itemVotes.status === 'error' ? refreshLocationItemVotes() : null,
+    ]);
 
   if (lists.status === 'loading') {
     return (
@@ -916,7 +947,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
   if (lists.status === 'error') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ErrorNote message={lists.message} />
+        <RetryNote message={lists.message} onRetry={retryLoads} />
       </Screen>
     );
   }
@@ -966,7 +997,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
   if (view.status === 'error') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ErrorNote message={view.message} />
+        <RetryNote message={view.message} onRetry={retryLoads} />
       </Screen>
     );
   }
@@ -974,7 +1005,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
   if (locationItems.status === 'error') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ErrorNote message={locationItems.message} />
+        <RetryNote message={locationItems.message} onRetry={retryLoads} />
       </Screen>
     );
   }
@@ -982,7 +1013,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
   if (itemVotes.status === 'error') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ErrorNote message={itemVotes.message} />
+        <RetryNote message={itemVotes.message} onRetry={retryLoads} />
       </Screen>
     );
   }
@@ -1031,11 +1062,23 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
           nameEditor.cancel();
         }}
         busy={nameBusy}
+        error={
+          error?.at === 'listName' ? (
+            <RetryNote message={error.message} onRetry={nameEditor.submit} />
+          ) : null
+        }
       />
 
       <Text style={styles.caption}>{`${checkedCount} of ${items.length} checked`}</Text>
 
-      {error ? <ErrorNote message={error} /> : null}
+      {error && isPageError(error, view) ? (
+        // A quantity error whose row has gone keeps its "Reload".
+        typeof error.at === 'object' && error.at.kind === 'quantity' ? (
+          <RetryNote message={error.message} label="Reload" onRetry={reloadAfterQuantity} />
+        ) : (
+          <ErrorNote message={error.message} />
+        )
+      ) : null}
 
       <View style={styles.addComposer}>
         <View style={styles.addField}>
@@ -1063,7 +1106,13 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
         />
       </View>
 
-      {bumpNote ? <Banner key={bumpNote.id} message={bumpNote.text} /> : null}
+      {bumpNote ? (
+        <Banner
+          key={bumpNote.id}
+          message={bumpNote.text}
+          tone={bumpNote.capped ? 'note' : 'success'}
+        />
+      ) : null}
 
       <View>
         {orderedItems.map((item) => {
@@ -1073,6 +1122,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
             section !== null
               ? pendingCorrectionsForItemName(itemVotes.votes, item.name, section)
               : [];
+          const rowError = rowErrorFor(error, item.id);
 
           return (
             <CompactItemRow
@@ -1138,8 +1188,16 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
                 ) : undefined
               }
               footer={
-                corrections.length > 0 ? (
+                rowError || corrections.length > 0 ? (
                   <View>
+                    {rowError ? (
+                      <RetryNote
+                        inset
+                        message={rowError.message}
+                        label="Reload"
+                        onRetry={reloadAfterQuantity}
+                      />
+                    ) : null}
                     {corrections.map((correction) => (
                       <PendingCorrectionLine
                         key={correction.proposedSection}

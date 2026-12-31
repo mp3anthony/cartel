@@ -12,17 +12,21 @@ import { listRenameStep } from '../lib/listName';
  * cancelled, or reopened, must not close the newer session (same guard as
  * `finishEditing` for item rows). Unchanged names close silently with no write. The
  * editor closes by itself if the list disappears (removed by another member).
+ * `onClose` runs on every close, so the screen can drop the note shown under the editor;
+ * `isCurrent` lets a late failure tell that its editor has gone (#287 slice 6).
  *
  * Call it above every early return in the screen, like any hook.
  */
 export function useListNameEditor({
   currentName,
   write,
+  onClose,
 }: {
   /** The list's name now, or null when the list is not loaded or is gone. */
   currentName: string | null;
   /** Runs the rename write; must call `onSuccess` only after it succeeded. */
-  write: (name: string, onSuccess: () => void) => void;
+  write: (name: string, onSuccess: () => void, isCurrent: () => boolean) => void;
+  onClose?: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -32,6 +36,7 @@ export function useListNameEditor({
     sessionRef.current += 1;
     setEditing(false);
     setDraft('');
+    onClose?.();
   }
 
   function begin() {
@@ -61,11 +66,17 @@ export function useListNameEditor({
 
     const session = sessionRef.current;
 
-    write(draft.trim(), () => {
-      if (sessionRef.current === session) {
-        cancel();
-      }
-    });
+    const isCurrent = () => sessionRef.current === session;
+
+    write(
+      draft.trim(),
+      () => {
+        if (isCurrent()) {
+          cancel();
+        }
+      },
+      isCurrent,
+    );
   }
 
   // The list was removed while the editor was open: nothing is left to rename.

@@ -18,6 +18,7 @@ import {
   ErrorNote,
   Field,
   NAVIGATOR_EDGES,
+  RetryNote,
   Screen,
   SecondaryButton,
 } from '../components/ui';
@@ -109,7 +110,7 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
   );
   const filterKey = historyFilterKey(filter);
   const { view, refresh } = useShopSessions(client, filter, filterKey);
-  const { view: locationsView } = useLocations(client);
+  const { view: locationsView, refresh: refreshLocations } = useLocations(client);
 
   // The open entry's snapshot and whether its pop-up shows (see the header comment).
   const [openSession, setOpenSession] = useState<ShopSessionRow | null>(null);
@@ -371,10 +372,17 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
     );
   }
 
+  // "Try again" after a failed load: one tap reloads everything here that is in error.
+  const retryLoads = () =>
+    Promise.all([
+      view.status === 'error' ? refresh() : null,
+      locationsView.status === 'error' ? refreshLocations() : null,
+    ]);
+
   if (view.status === 'error') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ErrorNote message={view.message} />
+        <RetryNote message={view.message} onRetry={retryLoads} />
       </Screen>
     );
   }
@@ -382,7 +390,7 @@ export function HistoryScreen({ client, household, navigation, onListsChanged, r
   if (locationsView.status === 'error') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ErrorNote message={locationsView.message} />
+        <RetryNote message={locationsView.message} onRetry={retryLoads} />
       </Screen>
     );
   }
