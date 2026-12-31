@@ -8,6 +8,7 @@
 //  1. textPrimary and textSecondary are at least 4.5:1 on surface, ground, surfaceSunken
 //     and border (the pressed tint of folding headers).
 //  2. accent is at least 3:1 on border.
+//     textPrimary and textSecondary are also at least 4.5:1 on accentWash (selected rows).
 //  3. needsOutline picks exactly the expected colours out of border, the five chain colours
 //     and the five accent tints.
 //  4. Every colour it does not pick is at least 3:1 on surface, ground and surfaceSunken.
@@ -45,7 +46,7 @@ const OUTLINED = {
 };
 
 for (const [theme, { color }] of [['light', lightTokens], ['dark', darkTokens]]) {
-  for (const background of ['surface', 'ground', 'surfaceSunken', 'border']) {
+  for (const background of ['surface', 'ground', 'surfaceSunken', 'border', 'accentWash']) {
     for (const text of ['textPrimary', 'textSecondary']) {
       atLeast(`${theme} ${text} on ${background}`, color[text], color[background], 4.5);
     }

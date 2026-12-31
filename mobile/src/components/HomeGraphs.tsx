@@ -2,9 +2,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CountUp } from './CountUp';
-import { DonutRing, storeColorMap, type DonutSegment } from './DonutChart';
+import {
+  DonutRing,
+  storeColorMap,
+  UNSELECTED_OPACITY,
+  type DonutSegment,
+} from './DonutChart';
 import { GraphPopup } from './GraphPopup';
 import { ShopFrequencyBars, type BarBucket, type BarLabel } from './ShopFrequencyBars';
+import { SecondaryButton } from './ui';
 import { toDateParam, type HistoryParams } from '../lib/historyFilter';
 import {
   bucketShops,
@@ -25,6 +31,7 @@ const CHART_HEIGHT = 88;
 const POPUP_BARS_HEIGHT = 120;
 const POPUP_RING_SIZE = 160;
 const POPUP_RING_STROKE = 22;
+const OTHER_NAME = 'Other stores';
 
 /**
  * Home's two graph tiles (#145), side by side: "Where you shop" (shops per Store, a donut)
@@ -33,8 +40,13 @@ const POPUP_RING_STROKE = 22;
  * Where tile shows only the donut, the How-often tile the 8-week stacked bars.
  *
  * Where pop-up: the ring pinned at the top and one row per Store (colour swatch, full name,
- * shops and share). A row starts or continues a shop at that Store and closes the pop-up
- * first. How-often pop-up: "Last 8 weeks" and "Last 6 months" stacked bars, then a legend.
+ * shops and share); its footer starts or continues a shop at the selected Store. How-often
+ * pop-up: "Last 8 weeks" and "Last 6 months" stacked bars, then a legend; its footer opens
+ * History for the selected Store.
+ *
+ * Tap to highlight (#287): a row, a ring arc or a bar slice selects one Store (or "Other
+ * stores"). The others fade, the row says "Selected", and the ring's centre or the pinned line
+ * names it. The same tap clears, another moves, and nothing is selected when a pop-up opens.
  *
  * Colour: one map for everything (`storeColorMap`, the donut's rule). The top 5 Stores by
  * lifetime shops keep their chain colour (or an accent tint by rank); every other Store is
@@ -46,11 +58,11 @@ const POPUP_RING_STROKE = 22;
  * last 6 months; older shops are left out of the bars but still counted in the donut.
  * Bucketing is DST-safe (see `bucketShops`).
  *
- * History tap-through (#216): in the How-often pop-up a bar column opens History filtered to
- * that week or month, a Store's slice of it to that Store too (the grey "Other stores" slice to
- * every Store outside the top 5), and a legend row to that Store over all time. The pop-up
- * closes first, and a guard keeps one tap to one navigation. A column is the tap area; slice
- * taps are a pointer shortcut (touch-target exception in docs/conventions.md).
+ * History tap-through (#216, #287): in the How-often pop-up the number or date of a bar column
+ * opens History filtered to that week or month, and "See in History" opens the selected Store
+ * over all time ("Other stores": every Store outside the top 5). Bar slices only highlight.
+ * The pop-up closes first, and a guard keeps one tap to one navigation or shop start. Columns,
+ * slices and ring arcs can be under the touch size (exception in docs/conventions.md).
  *
  * Existing data only: shop counts per Store and completion times. Category and spending
  * graphs are out of spec (see CHANGE-LOG.md).
@@ -69,6 +81,14 @@ export function HomeGraphs({
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
   const [open, setOpen] = useState<GraphId | null>(null);
+  // A Store id or OTHER_KEY. Cleared when a pop-up opens, not when it closes, so colours do
+  // not flash back during the fade.
+  const [selected, setSelected] = useState<string | null>(null);
+  const openPopup = (id: GraphId) => {
+    setSelected(null);
+    setOpen(id);
+  };
+  const toggle = (key: string) => setSelected((current) => (current === key ? null : key));
 
   const colors = useMemo(() => storeColorMap(segments, tokens), [segments, tokens]);
   const nameById = useMemo(() => new Map(segments.map((s) => [s.key, s.label])), [segments]);
@@ -160,6 +180,27 @@ export function HomeGraphs({
   const legendRows = colors.ranked.filter((r) => r.named && legendIds.has(r.key));
   const legendHasOther = [...legendIds].some((id) => !rankById.get(id)?.named);
 
+  // What each pop-up treats as selected: a key it has nothing to show for counts as none.
+  const isTail = (id: string) => !rankById.get(id)?.named;
+  const whereSelected =
+    selected !== null &&
+    (whereRows.some((r) => r.segment.key === selected) ||
+      (selected === OTHER_KEY && colors.ranked.some((r) => !r.named)))
+      ? selected
+      : null;
+  const oftenSelected =
+    selected !== null &&
+    (legendRows.some((r) => r.key === selected) || (selected === OTHER_KEY && legendHasOther))
+      ? selected
+      : null;
+  const nameOf = (key: string) =>
+    key === OTHER_KEY ? OTHER_NAME : (nameById.get(key) ?? 'a store');
+  // The one Store a shop can start at; "Other stores" is several.
+  const startId = whereSelected === OTHER_KEY ? null : whereSelected;
+  const selectedShops = segments
+    .filter((s) => (whereSelected === OTHER_KEY ? isTail(s.key) : s.key === whereSelected))
+    .reduce((sum, s) => sum + s.value, 0);
+
   // One tap, one navigation: set before closing the pop-up, cleared when a pop-up opens again.
   const navigatingRef = useRef(false);
   useEffect(() => {
@@ -181,16 +222,24 @@ export function HomeGraphs({
   const tailIds = (ids: Iterable<string>) => [...new Set(ids)].filter((id) => !rankById.get(id)?.named);
   const storesParam = (ids: string[]) => (ids.length > 0 ? { stores: ids.join(',') } : {});
 
-  const columnPressFor = (unit: 'week' | 'month', buckets: ShopBucket[]) => ({
+  const columnPressFor = (unit: 'week' | 'month') => ({
     onColumnPress: (bar: BarBucket) => showHistory({ period: unit, start: toDateParam(bar.start) }),
-    onSegmentPress: (bar: BarBucket, segmentKey: string) => {
-      const bucket = buckets.find((b) => b.start.getTime() === bar.start.getTime());
-      const ids = segmentKey === OTHER_KEY ? tailIds(Object.keys(bucket?.byLocation ?? {})) : [segmentKey];
-      showHistory({ period: unit, start: toDateParam(bar.start), ...storesParam(ids) });
-    },
+    onSegmentPress: toggle,
+    selectedKey: oftenSelected,
   });
 
+  const seeInHistory = (key: string) =>
+    showHistory(
+      key === OTHER_KEY
+        ? storesParam(tailIds(shopList.map((shop) => shop.locationId)))
+        : { stores: key },
+    );
+
   const select = (locationId: string) => {
+    if (navigatingRef.current) {
+      return;
+    }
+    navigatingRef.current = true;
     setOpen(null);
     onStorePress(locationId);
   };
@@ -201,7 +250,7 @@ export function HomeGraphs({
         <GraphTile
           title="Where you shop"
           accessibilityLabel={whereLabel}
-          onPress={() => setOpen('where')}
+          onPress={() => openPopup('where')}
           chart={<DonutRing segments={segments} size={CHART_HEIGHT} stroke={14} />}
           figure={
             <>
@@ -213,7 +262,7 @@ export function HomeGraphs({
         <GraphTile
           title="How often you shop"
           accessibilityLabel={oftenLabel}
-          onPress={() => setOpen('often')}
+          onPress={() => openPopup('often')}
           chart={<ShopFrequencyBars buckets={weekBars} height={CHART_HEIGHT} />}
           figure={
             <>
@@ -232,30 +281,114 @@ export function HomeGraphs({
         onClose={() => setOpen(null)}
         pinned={
           <View style={styles.popupRing}>
-            <DonutRing segments={segments} size={POPUP_RING_SIZE} stroke={POPUP_RING_STROKE} />
+            <DonutRing
+              segments={segments}
+              size={POPUP_RING_SIZE}
+              stroke={POPUP_RING_STROKE}
+              // A Store outside the top 5 has no arc of its own: the grey one stands for it.
+              selectedKey={
+                whereSelected === null ? null : isTail(whereSelected) ? OTHER_KEY : whereSelected
+              }
+              onPartPress={toggle}
+              centre={
+                // Stays mounted while its text changes, so the change is announced.
+                <View aria-live="polite" style={styles.centre}>
+                  {whereSelected === null ? (
+                    <>
+                      <Text style={styles.centreText}>All stores</Text>
+                      <Text style={styles.centreText}>{shopsText(total)}</Text>
+                    </>
+                  ) : (
+                    <>
+                      <Text style={styles.centreSelected}>Selected</Text>
+                      <Text style={styles.centreText}>{nameOf(whereSelected)}</Text>
+                      <Text style={styles.centreText}>{`${selectedShops} of ${total}`}</Text>
+                    </>
+                  )}
+                </View>
+              }
+            />
           </View>
+        }
+        footer={
+          <>
+            {whereSelected === OTHER_KEY ? (
+              <Text style={styles.caption}>Pick one store below</Text>
+            ) : null}
+            <SecondaryButton
+              label="Start shopping here"
+              accessibilityLabel={
+                startId === null ? undefined : `Start shopping here, ${nameOf(startId)}`
+              }
+              disabled={startId === null}
+              onPress={() => {
+                if (startId !== null) {
+                  select(startId);
+                }
+              }}
+            />
+          </>
         }
       >
         {whereRows.map(({ segment, color }) => {
           const percent = total > 0 ? Math.round((segment.value / total) * 100) : 0;
           const count = shopsText(segment.value);
+          const isSelected =
+            whereSelected === segment.key || (whereSelected === OTHER_KEY && isTail(segment.key));
           return (
             <Pressable
               key={segment.key}
               accessibilityRole="button"
-              accessibilityLabel={`${segment.label}, ${count}, ${percent}%, start or continue a shop`}
-              onPress={() => select(segment.key)}
-              style={({ pressed }) => [styles.storeRow, pressed ? styles.storeRowPressed : null]}
+              accessibilityLabel={`${segment.label}, ${count}, ${percent}%`}
+              {...pressedState(isSelected)}
+              onPress={() => toggle(segment.key)}
+              style={({ pressed }) => [
+                styles.storeRow,
+                isSelected && styles.rowSelected,
+                pressed ? styles.storeRowPressed : null,
+              ]}
             >
-              <StoreSwatch color={color} />
-              <Text style={styles.storeName}>{segment.label}</Text>
-              <Text style={styles.storeCaption}>{`${count} · ${percent}%`}</Text>
+              <StoreSwatch color={color} faded={whereSelected !== null && !isSelected} />
+              <View style={styles.storeNameColumn}>
+                <Text style={styles.storeName}>{segment.label}</Text>
+                {isSelected ? <Text style={styles.selectedWord}>Selected</Text> : null}
+              </View>
+              <Text
+                style={[styles.storeCaption, isSelected && styles.captionSelected]}
+              >{`${count} · ${percent}%`}</Text>
             </Pressable>
           );
         })}
       </GraphPopup>
 
-      <GraphPopup visible={open === 'often'} title="How often you shop" onClose={() => setOpen(null)}>
+      <GraphPopup
+        visible={open === 'often'}
+        title="How often you shop"
+        onClose={() => setOpen(null)}
+        pinned={
+          <Text aria-live="polite" style={styles.pinnedLine}>
+            {oftenSelected === null
+              ? 'Tap a store to pick it out. Tap a number or date to see those shops in History.'
+              : `Selected: ${nameOf(oftenSelected)}. ${
+                  oftenSelected === OTHER_KEY ? 'The rest are faded.' : 'Other stores are faded.'
+                }`}
+          </Text>
+        }
+        footer={
+          <SecondaryButton
+            label="See in History"
+            accessibilityLabel={
+              oftenSelected === null ? undefined : `See in History, ${nameOf(oftenSelected)}`
+            }
+            disabled={oftenSelected === null}
+            onPress={() => {
+              if (oftenSelected !== null) {
+                seeInHistory(oftenSelected);
+              }
+            }}
+          />
+        }
+      >
         <Text style={styles.caption}>{`Last ${WEEKS_SHOWN} weeks`}</Text>
         <ShopFrequencyBars
           buckets={weekBars}
@@ -263,7 +396,7 @@ export function HomeGraphs({
           showCounts
           labels={weekLabels}
           describe={describeFor(weeks, describeWeek)}
-          {...columnPressFor('week', weeks)}
+          {...columnPressFor('week')}
         />
         <Text style={styles.caption}>{`Last ${MONTHS_SHOWN} months`}</Text>
         <ShopFrequencyBars
@@ -272,25 +405,26 @@ export function HomeGraphs({
           showCounts
           labels={monthLabels}
           describe={describeFor(months, describeMonth)}
-          {...columnPressFor('month', months)}
+          {...columnPressFor('month')}
         />
         <View style={styles.legend}>
-          {legendRows.map((entry) => {
-            const name = nameById.get(entry.key) ?? 'a store';
-            return (
-              <LegendRow
-                key={entry.key}
-                name={name}
-                color={entry.color}
-                onPress={() => showHistory({ stores: entry.key })}
-              />
-            );
-          })}
+          {legendRows.map((entry) => (
+            <LegendRow
+              key={entry.key}
+              name={nameOf(entry.key)}
+              color={entry.color}
+              selected={oftenSelected === entry.key}
+              faded={oftenSelected !== null && oftenSelected !== entry.key}
+              onPress={() => toggle(entry.key)}
+            />
+          ))}
           {legendHasOther ? (
             <LegendRow
-              name="Other stores"
+              name={OTHER_NAME}
               color={colors.otherColor}
-              onPress={() => showHistory(storesParam(tailIds(shopList.map((shop) => shop.locationId))))}
+              selected={oftenSelected === OTHER_KEY}
+              faded={oftenSelected !== null && oftenSelected !== OTHER_KEY}
+              onPress={() => toggle(OTHER_KEY)}
             />
           ) : null}
         </View>
@@ -311,14 +445,23 @@ function describeMonth(bucket: ShopBucket): string {
   return bucket.start.toLocaleDateString(undefined, { month: 'long' });
 }
 
-/** A legend entry, tappable (#216): that Store's shops over all time. 44pt tall. */
+/** `aria-pressed` for a row that toggles; React Native's types do not list it. */
+function pressedState(pressed: boolean): object {
+  return { 'aria-pressed': pressed };
+}
+
+/** A legend entry: a tap selects that Store (#287). 44pt tall. */
 function LegendRow({
   name,
   color,
+  selected,
+  faded,
   onPress,
 }: {
   name: string;
   color: string;
+  selected: boolean;
+  faded: boolean;
   onPress: () => void;
 }) {
   const tokens = useTheme();
@@ -327,18 +470,24 @@ function LegendRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, shows these shops in History`}
+      accessibilityLabel={name}
+      {...pressedState(selected)}
       onPress={onPress}
-      style={({ pressed }) => [styles.legendRow, pressed ? styles.storeRowPressed : null]}
+      style={({ pressed }) => [
+        styles.legendRow,
+        selected && styles.rowSelected,
+        pressed ? styles.storeRowPressed : null,
+      ]}
     >
-      <StoreSwatch color={color} />
+      <StoreSwatch color={color} faded={faded} />
       <Text style={styles.legendName}>{name}</Text>
+      {selected ? <Text style={styles.selectedWord}>Selected</Text> : null}
     </Pressable>
   );
 }
 
 /** A Store's colour square, outlined when the colour is too pale for the theme (#287). */
-function StoreSwatch({ color }: { color: string }) {
+function StoreSwatch({ color, faded = false }: { color: string; faded?: boolean }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
 
@@ -348,6 +497,7 @@ function StoreSwatch({ color }: { color: string }) {
         styles.swatch,
         { backgroundColor: color },
         needsOutline(color, tokens.color) && styles.swatchOutlined,
+        faded && styles.swatchFaded,
       ]}
     />
   );
@@ -474,8 +624,47 @@ function createStyles(tokens: Tokens) {
       borderWidth: 1,
       borderColor: tokens.color.textPrimary,
     },
-    storeName: {
+    swatchFaded: {
+      opacity: UNSELECTED_OPACITY,
+    },
+    rowSelected: {
+      backgroundColor: tokens.color.accentWash,
+    },
+    selectedWord: {
+      color: tokens.color.textPrimary,
+      fontSize: tokens.fontSize.caption,
+      fontWeight: '700',
+    },
+    captionSelected: {
+      color: tokens.color.textPrimary,
+    },
+    // Fits the hole of the pop-up ring (116 across).
+    centre: {
+      width: 104,
+      alignItems: 'center',
+    },
+    centreText: {
+      alignSelf: 'stretch',
+      color: tokens.color.textPrimary,
+      fontSize: tokens.fontSize.caption,
+      textAlign: 'center',
+    },
+    centreSelected: {
+      color: tokens.color.textPrimary,
+      fontSize: tokens.fontSize.caption,
+      fontWeight: '700',
+    },
+    // Room for two lines, so selecting does not move the charts.
+    pinnedLine: {
+      color: tokens.color.textSecondary,
+      fontSize: tokens.fontSize.caption,
+      lineHeight: TITLE_LINE_HEIGHT,
+      minHeight: TITLE_LINE_HEIGHT * 2,
+    },
+    storeNameColumn: {
       flex: 1,
+    },
+    storeName: {
       color: tokens.color.textPrimary,
       fontSize: tokens.fontSize.body,
     },

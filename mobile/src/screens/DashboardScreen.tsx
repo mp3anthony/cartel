@@ -68,8 +68,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Dashboard'> & {
  * hero is a "Start a shop" card (New list and Nearby stores, an equal-width pair), so Home is never empty.
  *
  * Stores row: stores in the shop history, most-shopped first, then any store attached to one
- * of the user's lists, in list order. A tap does what a donut legend tap does: start or
- * continue a shop there. It does not open the Store page.
+ * of the user's lists, in list order. A tap does what "Start shopping here" in the "Where you
+ * shop" pop-up does: start or continue a shop there. It does not open the Store page.
  *
  * Every section after the hero renders nothing (not an empty card) when it has nothing to
  * show: a dashboard that reserves space for every widget reads as broken on a fresh account.
