@@ -440,7 +440,7 @@ export function LocationCatalogScreen({ client, navigation, route }: Props) {
 
 /**
  * A collapsible header: the heading element wraps the button so heading navigation still
- * finds it. Pressed is opacity only (no scale or fill on rows, #156). The dot marks a
+ * finds it. Pressed is a tint only (no fade, scale or fill on rows, #156, #287). The dot marks a
  * pending correction; the count is the group's items (matches while searching).
  */
 function CatalogGroupHeader({

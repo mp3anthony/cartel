@@ -7,6 +7,9 @@
  * blended toward the surface by rank, a single hue at falling strength. Every other Store
  * shares the neutral `otherColor` and reads as "Other stores".
  *
+ * A colour too pale for the theme is drawn with a thin `textPrimary` outline wherever it
+ * appears; `needsOutline` decides which (#287). The colour itself is never changed.
+ *
  * No runtime imports (only `import type`), so `scripts/check-shop-frequency.mjs` can run it
  * under Node's type stripping. The caller resolves `chainHex` with `chainColor()`.
  */
@@ -51,6 +54,29 @@ export function assignStoreColors(
     };
   });
   return { ranked, otherColor: palette.border };
+}
+
+/** True when `color` is under 3:1 against `surface` or `surfaceSunken`, the two backgrounds
+ * Store colours sit on. All colours are 6-digit `#rrggbb` hex. */
+export function needsOutline(
+  color: string,
+  background: { surface: string; surfaceSunken: string },
+): boolean {
+  const own = luminance(color);
+  return [background.surface, background.surfaceSunken].some((hex) => {
+    const other = luminance(hex);
+    return (Math.max(own, other) + 0.05) / (Math.min(own, other) + 0.05) < 3;
+  });
+}
+
+/** WCAG relative luminance. */
+function luminance(hex: string): number {
+  const { r, g, b } = hexToRgb(hex);
+  const linear = (v: number) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
 /** Blends `from` toward `to` by `ratio` (0 = `from`, 1 = `to`). Both colours

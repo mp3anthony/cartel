@@ -15,6 +15,7 @@ import {
   MAX_AISLE,
   parseLayoutLabel,
 } from '../lib/layoutOrder';
+import { lockedField } from '../theme/lockedField';
 import { pressScale, useReduceMotion } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
@@ -149,7 +150,7 @@ export function ItemLocationPicker({
               returnKeyType="done"
               blurOnSubmit={false}
               submitBehavior="submit"
-              style={styles.aisleInput}
+              style={[styles.aisleInput, busy && lockedField(tokens)]}
             />
             <IconButton
               glyph="+"
@@ -192,7 +193,11 @@ export function ItemLocationPicker({
             busy && styles.inactive,
           ]}
         >
-          <Text style={styles.missingLabel}>Missing one? Tell us</Text>
+          {({ pressed }) => (
+            <Text style={[styles.missingLabel, pressed && styles.missingLabelPressed]}>
+              Missing one? Tell us
+            </Text>
+          )}
         </Pressable>
         <ConfirmActions
           confirmLabel={saveAisleLabel(aisleOpen && aisle !== null ? aisleLabel(aisle) : null)}
@@ -302,14 +307,18 @@ function createStyles(tokens: Tokens) {
       minHeight: tokens.minTouchTarget,
       justifyContent: 'center',
       paddingHorizontal: tokens.space.sm,
+      borderRadius: tokens.radius.sm,
     },
     missingLinkPressed: {
-      opacity: 0.5,
+      backgroundColor: tokens.color.surfaceSunken,
     },
     missingLabel: {
       fontSize: tokens.fontSize.caption,
       fontWeight: '600',
       color: tokens.color.accent,
+    },
+    missingLabelPressed: {
+      color: tokens.color.textPrimary,
     },
   });
 }

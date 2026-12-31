@@ -5,7 +5,7 @@ import Svg, { Circle, G } from 'react-native-svg';
 import { Row } from './ui';
 import { useMountProgress } from '../theme/motion';
 import { chainColor, type Chain } from '../theme/chainColors';
-import { assignStoreColors } from '../lib/storeColors';
+import { assignStoreColors, needsOutline } from '../lib/storeColors';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
 
@@ -147,19 +147,41 @@ export function DonutRing({
             if (dash <= 0) {
               return null;
             }
+            // A pale colour gets a 1px line just inside each edge of its arc (#287).
+            const edges = needsOutline(arc.color, tokens.color)
+              ? [radius - (stroke / 2 - 0.5), radius + (stroke / 2 - 0.5)]
+              : [];
             return (
-              <Circle
-                key={arc.key}
-                cx={center}
-                cy={center}
-                r={radius}
-                stroke={arc.color}
-                strokeWidth={stroke}
-                strokeDasharray={`${dash} ${circumference - dash}`}
-                strokeDashoffset={-arcStart * circumference}
-                strokeLinecap="butt"
-                fill="none"
-              />
+              <G key={arc.key}>
+                <Circle
+                  cx={center}
+                  cy={center}
+                  r={radius}
+                  stroke={arc.color}
+                  strokeWidth={stroke}
+                  strokeDasharray={`${dash} ${circumference - dash}`}
+                  strokeDashoffset={-arcStart * circumference}
+                  strokeLinecap="butt"
+                  fill="none"
+                />
+                {edges.map((edge) => {
+                  const round = 2 * Math.PI * edge;
+                  return (
+                    <Circle
+                      key={edge}
+                      cx={center}
+                      cy={center}
+                      r={edge}
+                      stroke={tokens.color.textPrimary}
+                      strokeWidth={1}
+                      strokeDasharray={`${round * shown} ${round - round * shown}`}
+                      strokeDashoffset={-arcStart * round}
+                      strokeLinecap="butt"
+                      fill="none"
+                    />
+                  );
+                })}
+              </G>
             );
           })}
         </G>

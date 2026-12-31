@@ -22,7 +22,7 @@ Source file: `mobile/src/theme/tokens.ts`. Default theme: follows the device (Sy
 | Page background | `ground` | `#FAF6F1` | `#15110D` |
 | Cards and rows | `surface` | `#FFFFFF` | `#221B15` |
 | Inset areas, pressed rows | `surfaceSunken` | `#F2EBE3` | `#0F0C09` |
-| Hairlines | `border` | `#E7DCD0` | `#3D3226` |
+| Hairlines, pressed folding headers | `border` | `#E7DCD0` | `#3D3226` |
 | The one accent | `accent` | `#C2410C` | `#C9A227` |
 | Pressed accent | `accentPressed` | `#9A340A` | `#E6BC3A` |
 | Selected items, quiet emphasis | `accentWash` | `#FCEDE6` | `#2E2612` |
@@ -73,7 +73,8 @@ Source file: `mobile/src/theme/tokens.ts`. Default theme: follows the device (Sy
 - **X and tick pair** (`ConfirmActions` in `mobile/src/components/ui.tsx`): X cancels, on the left; tick confirms, on the right. For confirms that are not permanent. Permanent actions follow the shared rule.
 - **Icon circles** (`HeaderCircleButton` and `IconButton` in `mobile/src/components/ui.tsx`): a ring at rest only on header and close circles, the add circle, X and tick circles (paired or alone), and Duplicate and Remove on Lists rows. Other icon buttons have no ring until pressed.
 - **Secondary pill, disabled** (`SecondaryButton` in `mobile/src/components/ui.tsx`): faded and dashed, so it reads as unavailable by shape too.
-- **Store pieces** (`StoreBadge.tsx`, `StoresRow.tsx`, `StorePickerRow.tsx` in `mobile/src/components/`): a store's colour always sits beside its name.
+- **Store pieces** (`StoreBadge.tsx`, `StoresRow.tsx`, `StorePickerRow.tsx` in `mobile/src/components/`): a store's colour always sits beside its name. A colour too pale for the theme gets a thin `textPrimary` outline.
+- **Locked field** (`mobile/src/theme/lockedField.ts`): a text box that cannot be typed in while saving has the sunken background, quieter text and a dashed `textSecondary` outline.
 - **Shopping pieces** (`CompactItemRow` in `ui.tsx`, `ItemLocationPicker.tsx`, `ScopeToggle.tsx`): an item's location shows as a neutral pill, because the accent is kept for actions.
 - **Home pieces** (`HomeHero.tsx`, `HomeGraphs.tsx`, `ProgressRing.tsx`, `DonutChart.tsx`, `ShopFrequencyBars.tsx`): shop in progress and shop history.
 

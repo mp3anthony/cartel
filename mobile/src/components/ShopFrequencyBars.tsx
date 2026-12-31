@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { needsOutline } from '../lib/storeColors';
 import { ringFlush } from '../theme/focusRing';
 import { useMountProgress } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
@@ -88,16 +89,27 @@ export function ShopFrequencyBars({
                       // bottom one (column-reverse puts rank 0 at the bottom).
                       marginTop: rank < bucket.segments.length - 1 ? 1 : 0,
                     };
+                    // An absolute child, so the outline never changes a segment's height.
+                    const outline = needsOutline(segment.color, tokens.color) ? (
+                      <View
+                        pointerEvents="none"
+                        style={[styles.outline, rank === bucket.segments.length - 1 && styles.outlineTop]}
+                      />
+                    ) : null;
                     return describe && onColumnPress && onSegmentPress ? (
                       <Pressable
                         key={segment.key}
                         accessible={false}
                         tabIndex={-1}
                         onPress={() => onSegmentPress(bucket, segment.key)}
-                        style={({ pressed }) => [segmentStyle, pressed && styles.segmentPressed]}
-                      />
+                        style={segmentStyle}
+                      >
+                        {outline}
+                      </Pressable>
                     ) : (
-                      <View key={segment.key} style={segmentStyle} />
+                      <View key={segment.key} style={segmentStyle}>
+                        {outline}
+                      </View>
                     );
                   })}
                 </View>
@@ -199,8 +211,19 @@ function createStyles(tokens: Tokens) {
     columnPressed: {
       backgroundColor: tokens.color.surfaceSunken,
     },
-    segmentPressed: {
-      opacity: 0.7,
+    outline: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      borderWidth: 1,
+      borderColor: tokens.color.textPrimary,
+    },
+    // Follows the bar's rounded top, which would otherwise clip the outline's corners.
+    outlineTop: {
+      borderTopLeftRadius: tokens.radius.sm,
+      borderTopRightRadius: tokens.radius.sm,
     },
     columnInner: {
       alignItems: 'stretch',

@@ -23,7 +23,7 @@ The Light, Dark or System choice, labelled "Appearance" on Settings (see `househ
 _Avoid_: Mode, skin, night mode
 
 **Chain colours**:
-Per-chain brand colours used on the dashboard donut, the Home Stores row, the stacked "How often you shop" bars and their legend (#215), and location badges. The same in light and dark, and kept apart from the palette so "one accent only" stays true. The "Other stores" tail of the donut never uses one.
+Per-chain brand colours used on the dashboard donut, the Home Stores row, the stacked "How often you shop" bars and their legend (#215), and location badges. The same in light and dark, and kept apart from the palette so "one accent only" stays true. The "Other stores" tail of the donut never uses one. A colour too pale for the theme (under 3:1 against the card or inset background) gets a thin outline in the main text colour.
 _Avoid_: Store colours, accent variants
 
 ### Marks and voice
@@ -86,7 +86,7 @@ _Decided in #245 (slice 4b)._ The one pill-shaped toggle or chooser: the item lo
 _Avoid_: tag, filter button
 
 **Disclosure row**:
-_Decided in #245 (slice 4b)._ The one folding header: Lists Shared and Personal, History "Not bought" and the Store catalog groups. Title on the left; the count on the right, next to the chevron, in normal text (the Lists count used to be a small caption beside the title, and History's was in brackets). It is a row, so it only dims on press, with no scale or fill. Spoken as a heading holding a button that reports expanded or collapsed.
+_Decided in #245 (slice 4b)._ The one folding header: Lists Shared and Personal, History "Not bought" and the Store catalog groups. Title on the left; the count on the right, next to the chevron, in normal text (the Lists count used to be a small caption beside the title, and History's was in brackets). It is a row, so it takes a tint on press, with no scale or accent fill. Spoken as a heading holding a button that reports expanded or collapsed.
 _Avoid_: accordion, expander, collapsible bar
 
 **Version footer**:
