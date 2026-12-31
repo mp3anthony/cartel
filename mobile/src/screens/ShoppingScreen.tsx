@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { ItemLocationPicker } from '../components/ItemLocationPicker';
 import { ListNameHeading } from '../components/ListNameHeading';
+import { Spinner } from '../components/Spinner';
 import {
   AddCircle,
   Banner,
@@ -907,7 +908,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
   if (lists.status === 'loading') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ActivityIndicator color={tokens.color.accent} size="large" />
+        <Spinner size="large" label="Loading shopping list" />
       </Screen>
     );
   }
@@ -957,7 +958,7 @@ export function ShoppingScreen({ client, lists, navigation, onListsChanged, rout
   ) {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ActivityIndicator color={tokens.color.accent} size="large" />
+        <Spinner size="large" label="Loading shopping list" />
       </Screen>
     );
   }

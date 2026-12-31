@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { chainColor, chainRingColor } from '../theme/chainColors';
 import { RING_SPACE } from '../theme/focusRing';
 import { pressScale, useReduceMotion } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
+import { Spinner } from './Spinner';
 
 export type StoresRowEntry = { id: string; name: string; chain: string | null };
 
@@ -68,7 +69,7 @@ export function StoresRow({
                 store.chain === 'paknsave' && styles.outlined,
               ]}
             >
-              {busy ? <ActivityIndicator color={tokens.color.textPrimary} /> : null}
+              {busy ? <Spinner label={null} color={tokens.color.textPrimary} /> : null}
             </View>
             <Text style={styles.name}>
               {store.name}

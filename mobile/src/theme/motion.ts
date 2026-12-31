@@ -46,7 +46,7 @@ export const motion = {
 const web = Platform.OS === 'web';
 
 /** Web-only style properties; an empty object on native. */
-function webOnly(style: Record<string, string>): object {
+function webOnly(style: Record<string, unknown>): object {
   return web ? style : {};
 }
 
@@ -92,6 +92,17 @@ const fx = StyleSheet.create({
     ...webOnly({
       transitionProperty: FILL_PROPS,
       transitionDuration: '0ms',
+    }),
+  },
+  // The spinner under Reduce Motion (`components/Spinner.tsx`). The keyframes must be declared
+  // inside `StyleSheet.create` for react-native-web to compile them.
+  stillPulse: {
+    ...webOnly({
+      animationKeyframes: [{ '0%': { opacity: 1 }, '100%': { opacity: 0.35 } }],
+      animationDuration: '1200ms',
+      animationTimingFunction: 'ease-in-out',
+      animationDirection: 'alternate',
+      animationIterationCount: 'infinite',
     }),
   },
   // Scale and fill on one element share a single `transition-*` list: two separate
@@ -140,6 +151,11 @@ export function pressScaleFill(pressed: boolean, reduceMotion: boolean): StylePr
 /** The bottom nav ring's slide to the new link (feedback duration, enter curve); nothing under Reduce Motion. */
 export function slideTransform(reduceMotion: boolean): StyleProp<ViewStyle> {
   return reduceMotion ? null : fx.slide;
+}
+
+/** A gentle fade in and out, for a spinner held still under Reduce Motion; nothing otherwise. Web only. */
+export function reducedPulse(reduceMotion: boolean): StyleProp<ViewStyle> {
+  return reduceMotion ? fx.stillPulse : null;
 }
 
 // One module-level subscription to the OS Reduce Motion setting, shared by every control

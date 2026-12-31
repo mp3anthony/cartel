@@ -1,14 +1,15 @@
-// Fails if the shared Chip or DisclosureRow rules drift (#245 slice 4b).
+// Fails if the shared Chip, DisclosureRow or Select rules drift (#245 slice 4b, #287 slice 5).
 // Usage: node scripts/check-control-parts.mjs   (before a PR; not in CI)
 // Needs Node 22.18+ or 23.6+ (runs the .ts source directly); older Node: add
 // --experimental-strip-types.
 //
 // Checks mobile/src/lib/controlParts.ts: which palette entries a chip draws with at rest,
-// selected and pressed, and the accessibility props of a control that may fold open.
+// selected and pressed, the accessibility props of a control that may fold open, and the
+// spoken names of the Select button and its options.
 // Covers the helpers only, not the components.
 import { isDeepStrictEqual } from 'node:util';
 
-import { chipTone, expandableA11y } from '../mobile/src/lib/controlParts.ts';
+import { chipTone, expandableA11y, selectOptionLabel, selectTriggerLabel } from '../mobile/src/lib/controlParts.ts';
 
 const failures = [];
 const show = (v) => JSON.stringify(v);
@@ -61,6 +62,13 @@ expect('expanded and disabled', expandableA11y(true, true), {
   accessibilityState: { disabled: true, expanded: true },
   'aria-expanded': true,
 });
+
+expect('select button: label and choice', selectTriggerLabel('Chain', 'All chains'), 'Chain, All chains');
+expect('select button: no label', selectTriggerLabel(undefined, 'All chains'), 'Choose an option, All chains');
+expect('select button: no value', selectTriggerLabel('Chain', undefined), 'Chain');
+expect('select button: neither', selectTriggerLabel(undefined, undefined), 'Choose an option');
+expect('select option, chosen', selectOptionLabel('New World', true), 'New World, selected');
+expect('select option, not chosen', selectOptionLabel('New World', false), 'New World');
 
 if (failures.length > 0) {
   console.error(`check-control-parts: ${failures.length} failure(s)`);

@@ -65,6 +65,7 @@ Source file: `mobile/src/theme/tokens.ts`. Default theme: follows the device (Sy
 | What moves | Speed and curve | Reason | With reduced motion |
 |---|---|---|---|
 | Progress ring fills, donut sweeps, bars grow, numbers count up | 250ms, enter curve, once when first shown; never on a refresh. Pop-up charts play each time the pop-up opens | Makes Home feel polished, and is short enough that you never wait to read the numbers | Final state at once |
+| Loading ring (`Spinner.tsx`) turns while something loads | 750ms a turn, linear, repeating | Shows the app is still working | The ring stays still and fades gently between full and 35% strength, 1200ms each way, ease-in-out (web only) |
 
 ## Brand-only components
 - **Bottom pill nav** (`mobile/src/components/BottomNav.tsx`): Home, Lists, Stores, History and the Settings gear, within thumb reach. The gear has no word because five labels do not fit at 375px. A ring marks the current section.

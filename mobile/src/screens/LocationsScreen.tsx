@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -12,6 +12,7 @@ import {
   SecondaryButton,
   Select,
 } from '../components/ui';
+import { Spinner } from '../components/Spinner';
 import { StorePickerRow } from '../components/StorePickerRow';
 import { useLocations } from '../hooks/useLocations';
 import { requestLocation } from '../lib/geolocation';
@@ -235,7 +236,7 @@ export function LocationsScreen({ client, navigation, onListsChanged, route }: P
   if (view.status === 'loading' || visits === null) {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ActivityIndicator color={tokens.color.accent} size="large" />
+        <Spinner size="large" label="Loading stores" />
       </Screen>
     );
   }
@@ -267,7 +268,9 @@ export function LocationsScreen({ client, navigation, onListsChanged, route }: P
       ) : null}
 
       <View style={styles.section}>
-        <Body>Nearby stores</Body>
+        <View accessibilityRole="header">
+          <Body>Nearby stores</Body>
+        </View>
         <SecondaryButton
           label="Find stores near me"
           onPress={() => void findNearby()}

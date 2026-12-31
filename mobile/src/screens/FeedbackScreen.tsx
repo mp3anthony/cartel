@@ -245,7 +245,12 @@ export function FeedbackScreen({ navigation, route, client }: Props) {
 
       {screenshot ? (
         <View style={styles.screenshotPreviewRow}>
-          <Image source={{ uri: screenshot.uri }} style={styles.screenshotThumbnail} />
+          <Image
+            accessibilityRole="image"
+            accessibilityLabel="Attached screenshot"
+            source={{ uri: screenshot.uri }}
+            style={styles.screenshotThumbnail}
+          />
           <IconButton
             icon={(color) => <CloseIcon color={color} />}
             accessibilityLabel="Remove attached screenshot"

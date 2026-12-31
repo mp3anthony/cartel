@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -15,6 +15,7 @@ import {
 import type { DonutSegment } from '../components/DonutChart';
 import { HomeGraphs } from '../components/HomeGraphs';
 import { HomeHero } from '../components/HomeHero';
+import { Spinner } from '../components/Spinner';
 import { StoreBadge } from '../components/StoreBadge';
 import { StoresRow, type StoresRowEntry } from '../components/StoresRow';
 import type { ListsView } from '../hooks/useLists';
@@ -309,7 +310,7 @@ export function DashboardScreen({
   if (loadingCore) {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ActivityIndicator color={tokens.color.accent} size="large" />
+        <Spinner size="large" label="Loading Home" />
       </Screen>
     );
   }
@@ -329,10 +330,7 @@ export function DashboardScreen({
   const nearbyResults = (
     <View style={styles.nearby} accessibilityLiveRegion="polite" aria-live="polite">
       {nearbyState.status === 'idle' ? null : nearbyState.status === 'checking' ? (
-        <ActivityIndicator
-          color={tokens.color.accent}
-          accessibilityLabel="Checking for nearby stores"
-        />
+        <Spinner label="Checking for nearby stores" />
       ) : nearbyState.status === 'denied' ? (
         <Body>Location Services isn't available, so nearby stores can't be checked this session.</Body>
       ) : nearbyState.status === 'error' ? (

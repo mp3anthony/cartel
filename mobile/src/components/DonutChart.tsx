@@ -95,7 +95,7 @@ export function DonutChart({
  * Just the ring, no legend (#145: the Home tile uses it small, `DonutChart` uses it at 160).
  * Same arcs and colours as the full chart. The arcs sweep round from 12 o'clock on mount, once
  * per mount (`useMountProgress`). Decorative: whoever renders it speaks the numbers, so it is
- * hidden from assistive tech, the same three props `ProgressRing` uses.
+ * hidden from assistive tech, the same props `ProgressRing` uses.
  */
 export function DonutRing({
   segments,
@@ -123,6 +123,7 @@ export function DonutRing({
   return (
     <View
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
       style={{ width: size, height: size }}

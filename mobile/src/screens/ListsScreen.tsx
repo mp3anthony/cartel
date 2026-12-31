@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -20,6 +20,7 @@ import {
   SecondaryButton,
 } from '../components/ui';
 import { BinIcon, DuplicateIcon } from '../components/HeaderIcons';
+import { Spinner } from '../components/Spinner';
 import { useLocations } from '../hooks/useLocations';
 import type { ListsView } from '../hooks/useLists';
 import type { Household } from '../lib/household';
@@ -434,7 +435,7 @@ export function ListsScreen({
   return (
     <Screen edges={NAVIGATOR_EDGES} align="top" scroll>
       {view.status === 'loading' ? (
-        <ActivityIndicator color={tokens.color.accent} size="large" />
+        <Spinner size="large" label="Loading lists" />
       ) : null}
 
       {view.status === 'error' ? <ErrorNote message={view.message} /> : null}

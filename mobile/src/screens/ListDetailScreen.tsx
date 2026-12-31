@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -30,6 +30,7 @@ import { ReorderableList } from '../components/ReorderableList';
 import { DragHandleIcon } from '../components/RowIcons';
 import { ScopeIcon } from '../components/ScopeIcon';
 import { ScopeToggle } from '../components/ScopeToggle';
+import { Spinner } from '../components/Spinner';
 import { useListItems } from '../hooks/useListItems';
 import { useListNameEditor } from '../hooks/useListNameEditor';
 import { useQuantityStepper } from '../hooks/useQuantityStepper';
@@ -626,7 +627,7 @@ export function ListDetailScreen({
   if (lists.status === 'loading') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ActivityIndicator color={tokens.color.accent} size="large" />
+        <Spinner size="large" label="Loading list" />
       </Screen>
     );
   }
@@ -825,7 +826,7 @@ export function ListDetailScreen({
       {error ? <ErrorNote message={error} /> : null}
 
       {view.status === 'loading' ? (
-        <ActivityIndicator color={tokens.color.accent} />
+        <Spinner label="Loading items" />
       ) : null}
 
       {view.status === 'error' ? <ErrorNote message={view.message} /> : null}

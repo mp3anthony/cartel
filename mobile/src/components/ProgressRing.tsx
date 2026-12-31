@@ -13,7 +13,7 @@ const STROKE = 6;
  * count in the middle. On mount the arc fills and the count rises over the shared on-mount
  * motion (#145, once per mount, nothing under Reduce Motion). Decorative: the
  * card that holds it speaks the same numbers in its Resume label, so it is hidden from
- * assistive tech, the same three props `StoreBadge` uses.
+ * assistive tech, the same props `StoreBadge` uses.
  */
 export function ProgressRing({
   checked,
@@ -37,6 +37,7 @@ export function ProgressRing({
   return (
     <View
       accessible={false}
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
       style={{ width: size, height: size }}
