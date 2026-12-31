@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { humanise } from '../lib/household';
 import { adjustItemQuantity, clampQuantity, type ListItemRow } from '../lib/lists';
 import type { ItemsView } from './useListItems';
+import type { ErrorAt } from './useScreenError';
 
 /**
  * The optimistic quantity stepper shared by list detail and Shopping Mode (#111).
@@ -26,9 +27,10 @@ import type { ItemsView } from './useListItems';
  * drops an item's entry only when nothing is in flight for it, so the screen settles on
  * whatever the server actually has, including other members' taps.
  *
- * A failed write drops that item's overlay, reports through the screen's own error
- * banner, and reloads. There is deliberately no retry: a delta is not idempotent, so after
- * an unknown outcome the first call may have committed. The person re-taps.
+ * A failed write drops that item's overlay, reports through the screen's own error note
+ * under that row, and reloads (keeping the loaded rows if the reload fails too). The write
+ * is deliberately never resent: a delta is not idempotent, so after an unknown outcome the
+ * first call may have committed. The note's "Reload" only reads; the person re-taps.
  *
  * `inFlightTotal` lets a screen hold back a finish or reset until every quantity write has
  * landed, so the recorded quantity matches what is on screen.
@@ -41,8 +43,8 @@ export function useQuantityStepper({
 }: {
   client: SupabaseClient;
   view: ItemsView;
-  refresh: () => Promise<unknown>;
-  setError: (message: string | null) => void;
+  refresh: (options: { keepLoaded: boolean }) => Promise<unknown>;
+  setError: (message: string | null, at?: ErrorAt) => void;
 }) {
   const [shown, setShown] = useState<Map<string, number>>(new Map());
   const shownRef = useRef<Map<string, number>>(new Map());
@@ -115,8 +117,8 @@ export function useQuantityStepper({
         const dropped = new Map(shownRef.current);
         dropped.delete(item.id);
         writeShown(dropped);
-        setError(failure);
-        void refresh();
+        setError(failure, { itemId: item.id, kind: 'quantity' });
+        void refresh({ keepLoaded: true });
       }
     } finally {
       const remaining = (inFlightRef.current.get(item.id) ?? 1) - 1;

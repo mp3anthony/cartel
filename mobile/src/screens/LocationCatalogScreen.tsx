@@ -13,6 +13,7 @@ import {
   ErrorNote,
   Field,
   NAVIGATOR_EDGES,
+  RetryNote,
   Screen,
   TickCircle,
 } from '../components/ui';
@@ -28,6 +29,7 @@ import { pendingCorrectionsForItemName, voteLocationItemCorrection } from '../li
 import type { PendingCorrection } from '../lib/locationItemVotes';
 import type { LocationItemRow } from '../lib/locationItems';
 import type { RootStackParamList } from '../navigation/types';
+import { useReduceMotion } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Tokens } from '../theme/tokens';
 
@@ -105,9 +107,11 @@ export function LocationCatalogScreen({ client, navigation, route }: Props) {
     }
   }, [location, navigation]);
 
+  const reduceMotion = useReduceMotion();
+  // Keyed on the error alone, so a later change of motion setting never scrolls again.
   useEffect(() => {
     if (error) {
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
     }
   }, [error]);
 
@@ -324,10 +328,17 @@ export function LocationCatalogScreen({ client, navigation, route }: Props) {
     );
   }
 
+  // "Try again" after a failed load: one tap reloads everything here that is in error.
+  const retryLoads = () =>
+    Promise.all([
+      locationItems.status === 'error' ? refreshLocationItems() : null,
+      itemVotes.status === 'error' ? refreshLocationItemVotes() : null,
+    ]);
+
   if (locationItems.status === 'error') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ErrorNote message={locationItems.message} />
+        <RetryNote message={locationItems.message} onRetry={retryLoads} />
       </Screen>
     );
   }
@@ -335,7 +346,7 @@ export function LocationCatalogScreen({ client, navigation, route }: Props) {
   if (itemVotes.status === 'error') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ErrorNote message={itemVotes.message} />
+        <RetryNote message={itemVotes.message} onRetry={retryLoads} />
       </Screen>
     );
   }

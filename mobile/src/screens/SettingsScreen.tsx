@@ -21,6 +21,7 @@ import {
   NAVIGATOR_EDGES,
   PrimaryButton,
   Screen,
+  RetryNote,
   SecondaryButton,
   SegmentedControl,
 } from '../components/ui';
@@ -114,13 +115,11 @@ export function SettingsScreen({
     }
     reloadingRef.current = true;
     setReloading(true);
-    setReloadError(null);
 
     try {
+      // Cleared only on success, so the note and its waiting "Try again" stay on screen.
       const outcome = await onReload();
-      if (!outcome.ok) {
-        setReloadError(outcome.message);
-      }
+      setReloadError(outcome.ok ? null : outcome.message);
     } finally {
       reloadingRef.current = false;
       setReloading(false);
@@ -341,7 +340,7 @@ export function SettingsScreen({
           <>
             <Body>It’s just you for now. Your own lists work without a household.</Body>
 
-            {reloadError ? <ErrorNote message={reloadError} /> : null}
+            {reloadError ? <RetryNote message={reloadError} onRetry={runReload} /> : null}
 
             <ButtonRow>
               <PrimaryButton

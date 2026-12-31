@@ -16,7 +16,8 @@ import { InlineRowEditor } from './ui';
  * {name}" (the tap target is at least 44pt tall; a long name wraps in full). `trailing`
  * is an optional slot after the name (the list screen no longer fills it since slice 3c; the row is top-aligned so a long wrapped name keeps it beside its first lines). It is hidden
  * while editing, when the editor takes the whole row. The editor sits in a plain View so
- * its `flex: 1` root does not collapse in the scroll column.
+ * its `flex: 1` root does not collapse in the scroll column. `error` is the failed rename's
+ * note, drawn under the editor only (#287 slice 6).
  *
  * State lives in `useListNameEditor`; this component only draws it.
  */
@@ -30,6 +31,7 @@ export function ListNameHeading({
   onCancel,
   busy = false,
   trailing,
+  error,
 }: {
   name: string;
   editing: boolean;
@@ -40,6 +42,7 @@ export function ListNameHeading({
   onCancel: () => void;
   busy?: boolean;
   trailing?: ReactNode;
+  error?: ReactNode;
 }) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
@@ -47,7 +50,7 @@ export function ListNameHeading({
 
   if (editing) {
     return (
-      <View>
+      <View style={styles.editorArea}>
         <InlineRowEditor
           value={draft}
           onChangeText={onChangeDraft}
@@ -58,6 +61,7 @@ export function ListNameHeading({
           submitDisabled={draft.trim().length === 0}
           maxLength={LIST_NAME_MAX_LENGTH}
         />
+        {error}
       </View>
     );
   }
@@ -81,6 +85,9 @@ export function ListNameHeading({
 
 function createStyles(tokens: Tokens) {
   return StyleSheet.create({
+    editorArea: {
+      gap: tokens.space.sm,
+    },
     row: {
       flexDirection: 'row',
       alignItems: 'flex-start',

@@ -19,6 +19,7 @@ import {
   PrimaryButton,
   QuantityControl,
   QuantityEditor,
+  RetryNote,
   RowConfirm,
   Screen,
   SecondaryButton,
@@ -38,6 +39,7 @@ import type { ListsView } from '../hooks/useLists';
 import { useLocationItems } from '../hooks/useLocationItems';
 import { useLocations } from '../hooks/useLocations';
 import { usePageScroll } from '../hooks/usePageScroll';
+import { isPageError, rowErrorFor, useScreenError, type ErrorAt } from '../hooks/useScreenError';
 import type { Household, Outcome } from '../lib/household';
 import { foldItemName } from '../lib/itemName';
 import { MISSING_LOCATION_TITLE, usedAisleNumbers } from '../lib/itemLocationPicker';
@@ -110,6 +112,11 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ListDetail'> & {
  * A rename onto another item's name (same fold) is refused in the error note and the
  * editor stays open with the draft (#106).
  *
+ * Errors (#287 slice 6, `useScreenError`): a failed item rename or quantity change shows
+ * under its row ("Try again" re-saves the name while that editor is open; "Reload" only
+ * reads, a quantity change is never resent), a failed list rename under the name editor,
+ * and every other write error above the items. A failed load has its own "Try again".
+ *
  * Issue #111: each row carries a `QuantityControl` (a "+" at 1, a "×N" chip above it)
  * through the row's `stepper` slot; the chip opens `QuantityEditor` ("− N + tick") in the
  * row's `editor` slot. `quantityEditingId` is one more single slot, mutually exclusive
@@ -163,10 +170,12 @@ export function ListDetailScreen({
   // The one-way note shown after tapping the person side of a shared list (#245 slice 3c).
   const [oneWayNote, setOneWayNote] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError, clearListNameError, clearIfSame } = useScreenError();
   // The note under the composer after an add that bumped an existing item (#111), or null.
   // Kept until the next add or tick; no timer. `id` makes each note a fresh Banner.
-  const [bumpNote, setBumpNote] = useState<{ id: number; text: string } | null>(null);
+  const [bumpNote, setBumpNote] = useState<{ id: number; text: string; capped: boolean } | null>(
+    null,
+  );
   // Quantity writes are their own optimistic, never-dropped path, not `mutate()` (#111).
   const { quantityOf, step } = useQuantityStepper({ client, view, refresh, setError });
   // The one row showing the quantity editor ("− N + tick"); mutually exclusive with
@@ -208,15 +217,17 @@ export function ListDetailScreen({
   // screen behind it both need that index reloaded to agree with the database.
   const nameEditor = useListNameEditor({
     currentName: list?.name ?? null,
-    write: (name, onSuccess) => {
+    write: (name, onSuccess, isCurrent) => {
       void mutate(
         () => renameList(client, listId, name),
         async () => {
           await onListsChanged();
           onSuccess();
         },
+        () => (isCurrent() ? 'listName' : 'page'),
       );
     },
+    onClose: clearListNameError,
   });
 
   // Another member removed the item this row was asking about: nothing is left to
@@ -314,6 +325,8 @@ export function ListDetailScreen({
   async function mutate(
     write: () => Promise<Outcome<unknown>>,
     after?: () => void | Promise<void>,
+    // Where a failure shows; a function is asked at the moment it fails.
+    at: ErrorAt | (() => ErrorAt) = 'page',
   ) {
     if (mutatingRef.current) {
       return;
@@ -329,7 +342,7 @@ export function ListDetailScreen({
 
       if (!outcome.ok) {
         setBusy(false);
-        setError(outcome.message);
+        setError(outcome.message, typeof at === 'function' ? at() : at);
         return;
       }
 
@@ -432,7 +445,7 @@ export function ListDetailScreen({
     setBumpNote(null);
 
     // Never retried: a bump is a delta (see `addOrBumpItem`).
-    let bumpText: string | null = null;
+    let bump: { text: string; capped: boolean } | null = null;
 
     void mutate(
       async () => {
@@ -440,17 +453,22 @@ export function ListDetailScreen({
 
         if (outcome.ok && outcome.value.bumped) {
           const { name, quantity, capped } = outcome.value;
-          bumpText = capped
-            ? `${name} is already \u00D7${quantity}`
-            : `${name} is now \u00D7${quantity}`;
+          bump = {
+            text: capped
+              ? `${name} is already \u00D7${quantity}`
+              : `${name} is now \u00D7${quantity}`,
+            capped,
+          };
         }
 
         return outcome;
       },
       () => {
         setDraft('');
-        if (bumpText !== null) {
-          setBumpNote({ id: Date.now(), text: bumpText });
+        // Read through a cast: TypeScript cannot see the assignment made inside `write`.
+        const note = bump as { text: string; capped: boolean } | null;
+        if (note !== null) {
+          setBumpNote({ id: Date.now(), ...note });
         }
       },
     ).finally(() => {
@@ -467,14 +485,26 @@ export function ListDetailScreen({
 
     const clash = findNameClash(view.status === 'loaded' ? view.items : [], id, editingName);
     if (clash) {
-      setError(`${clash.name} is already on this list.`);
+      // No "Try again": resending the same name would only be refused again.
+      setError(`${clash.name} is already on this list.`, { itemId: id, kind: 'rename' }, false);
       return;
     }
 
     void mutate(
       () => renameItem(client, id, editingName),
       () => finishEditing(id),
+      { itemId: id, kind: 'rename' },
     );
+  }
+
+  // The quantity note's "Reload": a read only. The note goes only if the read worked and
+  // it is still the same error.
+  async function reloadAfterQuantity() {
+    const shownError = error;
+    const outcome = await refresh({ keepLoaded: true });
+    if (outcome.ok) {
+      clearIfSame(shownError);
+    }
   }
 
   // First tag for an item with no section at this store, a correction proposal for one
@@ -635,7 +665,12 @@ export function ListDetailScreen({
   if (lists.status === 'error') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ErrorNote message={lists.message} />
+        <RetryNote
+          message={lists.message}
+          onRetry={() =>
+            Promise.all([onListsChanged(), view.status === 'error' ? refresh() : null])
+          }
+        />
       </Screen>
     );
   }
@@ -711,6 +746,15 @@ export function ListDetailScreen({
           nameEditor.cancel();
         }}
         busy={busy}
+        error={
+          error?.at === 'listName' ? (
+            // No button on an empty draft: submitting it does nothing.
+            <RetryNote
+              message={error.message}
+              onRetry={nameEditor.draft.trim() ? nameEditor.submit : undefined}
+            />
+          ) : null
+        }
       />
 
       {listPanel === 'share' && canShare ? (
@@ -723,7 +767,7 @@ export function ListDetailScreen({
         />
       ) : null}
 
-      {oneWayNote ? <Banner message={SHARED_IS_ONE_WAY_NOTE} /> : null}
+      {oneWayNote ? <Banner message={SHARED_IS_ONE_WAY_NOTE} tone="note" /> : null}
 
       {list.locationId ? (
         <>
@@ -821,15 +865,30 @@ export function ListDetailScreen({
         />
       </View>
 
-      {bumpNote ? <Banner key={bumpNote.id} message={bumpNote.text} /> : null}
+      {bumpNote ? (
+        <Banner
+          key={bumpNote.id}
+          message={bumpNote.text}
+          tone={bumpNote.capped ? 'note' : 'success'}
+        />
+      ) : null}
 
-      {error ? <ErrorNote message={error} /> : null}
+      {error && isPageError(error, view) ? (
+        // A quantity error whose row has gone keeps its "Reload".
+        typeof error.at === 'object' && error.at.kind === 'quantity' ? (
+          <RetryNote message={error.message} label="Reload" onRetry={reloadAfterQuantity} />
+        ) : (
+          <ErrorNote message={error.message} />
+        )
+      ) : null}
 
       {view.status === 'loading' ? (
         <Spinner label="Loading items" />
       ) : null}
 
-      {view.status === 'error' ? <ErrorNote message={view.message} /> : null}
+      {view.status === 'error' ? (
+        <RetryNote message={view.message} onRetry={() => refresh()} />
+      ) : null}
 
       {view.status === 'loaded' && items.length === 0 ? (
         <EmptyState
@@ -858,6 +917,8 @@ export function ListDetailScreen({
             list.locationId && locationItems.status === 'loaded'
               ? sectionForItemName(locationItems.items, item.name)
               : null;
+          const rowError = rowErrorFor(error, item.id);
+          const renaming = item.id === editingId && editingMode === 'rename';
 
           return (
           <CompactItemRow
@@ -934,6 +995,24 @@ export function ListDetailScreen({
             onRemove={() => beginRemoving(item.id)}
             removeLabel={`Remove ${item.name}`}
             removeDisabled={busy}
+            footer={
+              rowError?.kind === 'quantity' ? (
+                <RetryNote
+                  inset
+                  message={rowError.message}
+                  label="Reload"
+                  onRetry={reloadAfterQuantity}
+                />
+              ) : rowError ? (
+                <RetryNote
+                  inset
+                  message={rowError.message}
+                  onRetry={
+                    rowError.retry && renaming && editingName.trim() ? commitRename : undefined
+                  }
+                />
+              ) : undefined
+            }
             confirm={
               item.id === confirmingRemoveId ? (
                 <RowConfirm

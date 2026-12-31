@@ -8,6 +8,7 @@ import {
   ErrorNote,
   Field,
   NAVIGATOR_EDGES,
+  RetryNote,
   Screen,
   SecondaryButton,
   Select,
@@ -92,7 +93,7 @@ const CHAIN_FILTER_OPTIONS: { value: ChainFilter; label: string }[] = [
 export function LocationsScreen({ client, navigation, onListsChanged, route }: Props) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
-  const { view } = useLocations(client);
+  const { view, refresh } = useLocations(client);
   const attachToListId = route.params?.attachToListId;
   // #89: set when the picker was opened from Shopping Mode's "Continue at another store".
   // Finishing here goes back to the Shopping screen underneath, not on to the list.
@@ -228,7 +229,7 @@ export function LocationsScreen({ client, navigation, onListsChanged, route }: P
   if (view.status === 'error') {
     return (
       <Screen edges={NAVIGATOR_EDGES}>
-        <ErrorNote message={view.message} />
+        <RetryNote message={view.message} onRetry={refresh} />
       </Screen>
     );
   }

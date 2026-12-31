@@ -83,6 +83,15 @@ const DENIAL_TEXT = [
   'permission denied for column',
 ];
 
+/**
+ * A request that never reached the server comes back with the browser's own words for it
+ * (Safari "Load failed", Chrome "Failed to fetch", Firefox "NetworkError ..."), which mean
+ * nothing to a shopper (#287 slice 6).
+ */
+const NO_CONNECTION = "Cartel couldn't connect. Check your connection and try again.";
+
+const FETCH_FAILURE_TEXT = ['Load failed', 'Failed to fetch', 'NetworkError'];
+
 export function humanise(error: { message: string; code?: string }): string {
   for (const [code, message] of Object.entries(MESSAGES)) {
     if (error.message.includes(code)) {
@@ -96,6 +105,10 @@ export function humanise(error: { message: string; code?: string }): string {
 
   if (error.code === '42501' || DENIAL_TEXT.some((text) => error.message.includes(text))) {
     return DENIED;
+  }
+
+  if (FETCH_FAILURE_TEXT.some((text) => error.message.includes(text))) {
+    return NO_CONNECTION;
   }
 
   return error.message;

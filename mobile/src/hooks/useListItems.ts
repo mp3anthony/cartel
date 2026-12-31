@@ -37,21 +37,31 @@ export function useListItems(client: SupabaseClient, listId: string) {
     };
   }, []);
 
-  const refresh = useCallback(async () => {
-    const outcome = await loadItems(client, listId);
+  // `keepLoaded` (#287 slice 6): a failed reload leaves already-loaded items on screen
+  // instead of replacing the list with the error. Only the quantity stepper and its
+  // "Reload" ask for it, so the row carrying their note stays put.
+  const refresh = useCallback(
+    async (options?: { keepLoaded?: boolean }) => {
+      const outcome = await loadItems(client, listId);
 
-    if (!active.current) {
+      if (!active.current) {
+        return outcome;
+      }
+
+      if (outcome.ok) {
+        setView({ status: 'loaded', items: outcome.value });
+      } else {
+        setView((current) =>
+          options?.keepLoaded && current.status === 'loaded'
+            ? current
+            : { status: 'error', message: outcome.message },
+        );
+      }
+
       return outcome;
-    }
-
-    setView(
-      outcome.ok
-        ? { status: 'loaded', items: outcome.value }
-        : { status: 'error', message: outcome.message },
-    );
-
-    return outcome;
-  }, [client, listId]);
+    },
+    [client, listId],
+  );
 
   useEffect(() => {
     // `refresh` changes identity only when the list being viewed does, so this resets

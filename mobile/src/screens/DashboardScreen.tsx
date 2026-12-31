@@ -9,6 +9,7 @@ import {
   Body,
   ErrorNote,
   NAVIGATOR_EDGES,
+  RetryNote,
   Screen,
   SecondaryButton,
 } from '../components/ui';
@@ -75,6 +76,12 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Dashboard'> & {
  * `stats` is `null` while loading, not empty, so a not-yet-fetched result does not
  * briefly hide a section for a household with real data.
  *
+ * Failed loads (#287 slice 6): if the lists fail, the page is the error and "Try again"
+ * (under the confirmation banner), so nobody starts a second list for a store already being
+ * shopped. If stores, shop history or its counts fail, one note with "Try again" sits under
+ * the hero; while stores are failed the graphs are hidden (their rows would name a new list
+ * after "a store").
+ *
  * The nearby check is passive (the #23 Problem Agreement): it runs only on a tap, never on
  * mount or focus, because a location permission prompt on every cold open would surprise.
  * Its denied/error states stay scoped to the hero card and never touch `error`. The Nearby
@@ -97,8 +104,8 @@ export function DashboardScreen({
 }: Props) {
   const tokens = useTheme();
   const styles = useMemo(() => createStyles(tokens), [tokens]);
-  const { view: locationsView } = useLocations(client);
-  const { view: shopSessionsView } = useShopSessions(client);
+  const { view: locationsView, refresh: refreshLocations } = useLocations(client);
+  const { view: shopSessionsView, refresh: refreshSessions } = useShopSessions(client);
 
   const [stats, setStats] = useState<ShopSessionStats | null>(null);
   // State is for the spinner only; the re-entry guard is the ref (set synchronously).
@@ -133,11 +140,20 @@ export function DashboardScreen({
     });
   }, [navigation]);
 
+  // Cleared only by a success, so the note stays up while "Try again" is waiting.
+  const [statsFailed, setStatsFailed] = useState(false);
+  // As in `useShopSessions`: an older, slower call must not overwrite a newer one.
+  const statsSeq = useRef(0);
   const refreshStats = useCallback(async () => {
+    const seq = ++statsSeq.current;
     const outcome = await loadShopSessionStats(client);
+    if (seq !== statsSeq.current) {
+      return;
+    }
     if (outcome.ok) {
       setStats(outcome.value);
     }
+    setStatsFailed(!outcome.ok);
   }, [client]);
 
   // Re-runs when the shop history changes (finishing a shop adds a session), so the Stores
@@ -153,14 +169,15 @@ export function DashboardScreen({
     }
   }, [refreshStats, sessionsKey]);
 
-  // A failed shop-history load must not hide the Stores row for stores on the user's lists:
-  // treat it as an empty history so the list-attached stores still appear.
+  // A failed shop-history load (the sessions or the counts) must not hide the Stores row for
+  // stores on the user's lists: treat it as an empty history so they still appear.
   const sessionsFailed = shopSessionsView.status === 'error';
+  const historyFailed = sessionsFailed || statsFailed;
   useEffect(() => {
-    if (sessionsFailed) {
+    if (historyFailed) {
       setStats((prev) => prev ?? { locationCounts: [], shops: [] });
     }
-  }, [sessionsFailed]);
+  }, [historyFailed]);
 
   const storeById = useMemo(() => {
     const map = new Map<string, LocationRow>();
@@ -206,7 +223,11 @@ export function DashboardScreen({
     });
   }, [stats, listsView, storeById]);
 
-  async function startOrContinueAtLocation(locationId: string) {
+  // `storeName` is for a store the index does not hold (the stores failed to load).
+  async function startOrContinueAtLocation(
+    locationId: string,
+    storeName: string = locationName(locationId),
+  ) {
     if (busyRef.current) {
       return;
     }
@@ -230,7 +251,7 @@ export function DashboardScreen({
     try {
       // Personal by default, matching the manual composer's own starting state
       // (ListsScreen's `beginComposing`); renameable/promotable afterward like any other.
-      const name = `${locationName(locationId)} · ${formatToday()}`;
+      const name = `${storeName} · ${formatToday()}`;
       const createOutcome = await createList(client, name, null);
 
       if (!createOutcome.ok) {
@@ -315,6 +336,31 @@ export function DashboardScreen({
     );
   }
 
+  const storesFailed = locationsView.status === 'error';
+
+  // "Try again" after a failed load: one tap reloads everything here that is in error. A
+  // successful history reload re-reads the counts itself (`sessionsKey`).
+  const retryLoads = () =>
+    Promise.all([
+      listsView.status === 'error' ? onListsChanged() : null,
+      storesFailed ? refreshLocations() : null,
+      sessionsFailed ? refreshSessions() : statsFailed ? refreshStats() : null,
+    ]);
+
+  const banner = confirmation ? (
+    <Banner key={confirmation.id} message={confirmation.message} />
+  ) : null;
+
+  // The banner stays, or "Shop recorded" would be lost after a finish.
+  if (listsView.status === 'error') {
+    return (
+      <Screen edges={NAVIGATOR_EDGES}>
+        {banner}
+        <RetryNote message={listsView.message} onRetry={retryLoads} />
+      </Screen>
+    );
+  }
+
   // Always rendered, in place: it reads "Check again" once a check has completed (also while
   // re-checking, so it does not flip back), and is disabled while a check runs.
   const nearbyButton = (
@@ -344,7 +390,7 @@ export function DashboardScreen({
             chain={locationChain(result.id)}
             name={result.name}
             distance={`${roundToNearest10(result.distanceM)}m away`}
-            onPress={() => void startOrContinueAtLocation(result.id)}
+            onPress={() => void startOrContinueAtLocation(result.id, result.name)}
           />
         ))
       )}
@@ -353,20 +399,37 @@ export function DashboardScreen({
 
   return (
     <Screen edges={NAVIGATOR_EDGES} align="top" scroll scrollRef={scrollRef}>
-      {confirmation ? <Banner key={confirmation.id} message={confirmation.message} /> : null}
+      {banner}
       {error ? <ErrorNote message={error} /> : null}
 
       <HomeHero
         inProgress={inProgressLists}
         storeFor={(locationId) => {
-          const store = locationId ? storeById.get(locationId) : undefined;
-          return store ? { name: store.name, chain: store.chain } : null;
+          if (!locationId) {
+            return null;
+          }
+          const store = storeById.get(locationId);
+          // An attached store the index does not hold is still a store, not "No store".
+          return store ? { name: store.name, chain: store.chain } : { name: 'A store', chain: null };
         }}
         household={household}
         onResume={(listId) => navigation.navigate('ListDetail', { listId })}
         onNewList={() => navigation.navigate('Lists')}
         nearby={{ button: nearbyButton, results: nearbyResults }}
       />
+
+      {storesFailed || historyFailed ? (
+        <RetryNote
+          message={
+            storesFailed && historyFailed
+              ? "Your stores and shop history couldn't load."
+              : storesFailed
+                ? "Your stores couldn't load."
+                : "Your shop history couldn't load."
+          }
+          onRetry={retryLoads}
+        />
+      ) : null}
 
       {storesRowEntries.length > 0 ? (
         <View style={styles.section}>
@@ -381,7 +444,7 @@ export function DashboardScreen({
         </View>
       ) : null}
 
-      {stats !== null && stats.shops.length > 0 ? (
+      {!storesFailed && stats !== null && stats.shops.length > 0 ? (
         <HomeGraphs
           segments={chartSegments}
           shops={stats.shops}
