@@ -1,8 +1,9 @@
 # HANDOFF
 > Current state and carry-over only. Rewritten at every wrap-up.
-## State (2026-12-31)
+## State (2027-01-01)
 - #287 ("Design clean-up") is finished and closed: all 8 slices merged (last: PR #307, charts).
-- `main` is 0.0.86. Production holds real user data.
+- `main` is 0.0.87. Production holds real user data.
+- In-app feedback issues now get `needs-triage` (PR #308; `report-feedback` version 6 deployed). No test report filed yet.
 - 8 local branches with unpushed commits are kept (names in #272).
 ## Carry-over
 - Ant to decide on the Expo plugin skills (some run commands unasked; `eas-workflows` broadest: any `eas-cli` or `node` command). Off: `claude plugin disable expo@claude-plugins-official`. Auth Expo at first use.
