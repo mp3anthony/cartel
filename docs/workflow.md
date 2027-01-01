@@ -58,7 +58,7 @@ Since 2026-12-03. Ant may run several sessions at once. Sessions that share one 
 ## Labels
 
 - `epic`: a parent issue for a large body of work, any level of nesting; filter by it. Raise and update issues and epics with `core:raise-issue`.
-- `needs-triage`: applied on filing, removed after review.
+- `needs-triage`: needs an AI to look at it; remove once looked at.
 - `needs-info`: manual input required from Ant; always paired with a direct message to him, never left silent.
 - `ready-for-agent` / `ready-for-human`: whether the agent team can execute the whole ticket, or part needs Ant directly (a design call, third-party dashboard config, account setup).
 - `needs-manual-test`: pings Ant for hands-on verification before merge. Disabled by default; only for a long-running multi-issue integration PR.

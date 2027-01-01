@@ -29,6 +29,7 @@ const GITHUB_REPO_OWNER = 'mp3anthony';
 const GITHUB_REPO_NAME = 'cartel';
 const FROM_APP_LABEL = 'from-app';
 const FROM_APP_LABEL_COLOR = 'C9A227'; // this app's own accent (tokens.ts), not funded's
+const NEEDS_TRIAGE_LABEL = 'needs-triage';
 const TITLE_FALLBACK_LENGTH = 60;
 // #107: "Store missing?" reports from the Stores picker. No coordinates are ever
 // accepted, read or written on this path.
@@ -267,7 +268,7 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({
           title: issueTitle,
           body: bodyLines.join('\n'),
-          labels: issueLabels,
+          labels: [...issueLabels, NEEDS_TRIAGE_LABEL],
         }),
       },
     );
