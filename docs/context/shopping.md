@@ -11,7 +11,7 @@ The screen opened by "Start shopping" on a list detail, where items are checked 
 _Avoid_: Trip mode, store mode
 
 **Route order**:
-The order items are shown in Shopping Mode, computed when the screen is read and never stored. Observed check-off history at that store comes first; an untagged-in-history item falls back to its **Item location**; anything else keeps entry order. _Superseded, built in #153 (0.0.63):_ replaced by **Layout order**; the learned history sort is gone from Shopping Mode. Finish shopping still writes the Check-off record unchanged, so history keeps accumulating. The learned per-user walking order is parked as #151 (grill only, depends on #112).
+The order items are shown in Shopping Mode, computed when the screen is read and never stored. Observed check-off history at that store comes first; an untagged-in-history item falls back to its **Item location**; anything else keeps entry order. _Superseded, built in #153 (0.0.63):_ replaced by **Layout order**; the learned history sort is gone from Shopping Mode. Finish shopping still writes the Check-off record unchanged, so history keeps accumulating. The learned per-user walking order is parked as #151 (grill only).
 _Avoid_: Aisle order, smart sort
 
 **Layout order**:
